@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the MIT License
+ * It is available through the world-wide-web at this URL:
+ * https://tldrlegal.com/license/mit-license
+ * If you are unable to obtain it through the world-wide-web, please send an email
+ * to support@buckaroo.nl so we can send you a copy immediately.
+ *
+ * @copyright Copyright (c) Buckaroo B.V.
+ * @license   https://tldrlegal.com/license/mit-license
+ */
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="buckaroo_graphql_payment_token" resource="sales" engine="innodb"
+           comment="Payment tokens issued to headless front ends for buckarooPaymentTransactionStatus">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false" comment="Sales order entity ID"/>
+        <column xsi:type="varchar" name="token_hash" length="64" nullable="false" comment="SHA-256 of the token"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Created at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="BUCKAROO_GRAPHQL_PAYMENT_TOKEN_TOKEN_HASH">
+            <column name="token_hash"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="BUCKAROO_GRAPHQL_PAYMENT_TOKEN_ORDER_ID">
+            <column name="order_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="BUCKAROO_GRAPHQL_PAYMENT_TOKEN_ORDER_ID_SALES_ORDER_ENTITY_ID"
+                    table="buckaroo_graphql_payment_token" column="order_id"
+                    referenceTable="sales_order" referenceColumn="entity_id" onDelete="CASCADE"/>
+    </table>
+</schema>

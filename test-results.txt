@@ -12,9 +12,19 @@ Order Output (Buckaroo\Magento2Graphql\Test\Unit\Resolver\Cart\OrderOutput)
  [x] Returns null without response
  [x] Matches a response without invoice by the transaction key on the payment
 
+Payment Token (Buckaroo\Magento2Graphql\Test\Unit\Model\PaymentToken)
+ [x] Issues a 64 character token and stores only its hash
+ [x] Looks up the order by the hash of the token
+ [x] Rejects malformed tokens without querying
+
 Process Response Plugin (Buckaroo\Magento2Graphql\Test\Unit\Plugin\Transaction\ProcessResponsePlugin)
  [x] Plugin class exists
  [x] After process method exists
  [x] Valid transaction data validation
  [x] Group transaction detection
+
+Process Transaction Output (Buckaroo\Magento2Graphql\Test\Unit\Resolver\Cart\ProcessTransactionOutput)
+ [x] Unknown token gets the generic error
+ [x] Customer order is refused for another customer
+ [x] Customer order is refused without login
 

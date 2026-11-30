@@ -3,6 +3,8 @@
 namespace Buckaroo\Magento2Graphql\Resolver\Cart;
 
 use Buckaroo\Magento2\Api\Data\BuckarooResponseDataInterface;
+use Buckaroo\Magento2Graphql\Model\PaymentToken;
+use Magento\Sales\Model\OrderFactory;
 use Buckaroo\Transaction\Response\TransactionResponse;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
@@ -22,11 +24,28 @@ class OrderOutput implements ResolverInterface
     private BuckarooResponseDataInterface $buckarooResponseData;
 
     /**
-     * @param BuckarooResponseDataInterface $buckarooResponseData
+     * @var PaymentToken
      */
-    public function __construct(BuckarooResponseDataInterface $buckarooResponseData)
-    {
+    private PaymentToken $paymentToken;
+
+    /**
+     * @var OrderFactory
+     */
+    private OrderFactory $orderFactory;
+
+    /**
+     * @param BuckarooResponseDataInterface $buckarooResponseData
+     * @param PaymentToken $paymentToken
+     * @param OrderFactory $orderFactory
+     */
+    public function __construct(
+        BuckarooResponseDataInterface $buckarooResponseData,
+        PaymentToken $paymentToken,
+        OrderFactory $orderFactory
+    ) {
         $this->buckarooResponseData = $buckarooResponseData;
+        $this->paymentToken = $paymentToken;
+        $this->orderFactory = $orderFactory;
     }
 
     /**
@@ -42,11 +61,39 @@ class OrderOutput implements ResolverInterface
             return null;
         }
 
+        $orderId = $this->getOrderId($value ?? [], $context);
+
         return [
             "redirect" => $this->getRedirect($response),
             "data" => $this->getAdditionalOutputData($response),
-            "transaction_id" => $this->getTransactionId($response)
+            "transaction_id" => $this->getTransactionId($response),
+            "payment_token" => $orderId !== null ? $this->paymentToken->issue($orderId) : null
         ];
+    }
+
+    /**
+     * Entity id of the order being resolved (orderV2 carries the model, the deprecated order only its number)
+     *
+     * @param array $order
+     * @param mixed $context
+     * @return int|null
+     */
+    private function getOrderId(array $order, $context): ?int
+    {
+        if (isset($order['model']) && is_object($order['model']) && method_exists($order['model'], 'getId')
+            && $order['model']->getId()
+        ) {
+            return (int)$order['model']->getId();
+        }
+
+        if (empty($order['order_number']) || !is_object($context) || !method_exists($context, 'getExtensionAttributes')) {
+            return null;
+        }
+
+        $storeId = (int)$context->getExtensionAttributes()->getStore()->getId();
+        $model = $this->orderFactory->create()->loadByIncrementIdAndStoreId((string)$order['order_number'], $storeId);
+
+        return $model->getId() ? (int)$model->getId() : null;
     }
 
     /**

@@ -100,7 +100,7 @@ query {
 ### Placing an order
 
 > [!IMPORTANT]
-> **Upgrading from 1.1.x:** method fields moved from `payment_method.buckaroo_additional.<method code>` to `payment_method.<method code>`, fields that plugin 2.x does not use were removed, and the retired methods Emandate, iDEAL Processing, Klarna (klarnain), Knaken and Payconiq are gone.
+> **Upgrading from 1.1.x:** `buckarooPaymentTransactionStatus` now takes the `payment_token` from `placeOrder` instead of the transaction id; method fields moved from `payment_method.buckaroo_additional.<method code>` to `payment_method.<method code>`, fields that plugin 2.x does not use were removed, and the retired methods Emandate, iDEAL Processing, Klarna (klarnain), Knaken and Payconiq are gone.
 
 Placing an order takes three steps, which can be combined into one mutation:
 
@@ -144,6 +144,7 @@ mutation doBuckarooPayment(
       buckaroo_additional {
         redirect
         transaction_id
+        payment_token
         data {
           key
           value
@@ -154,7 +155,7 @@ mutation doBuckarooPayment(
 }
 ```
 
-A refused payment comes back in `placeOrder.errors`. Store the returned `transaction_id`, then redirect the customer to the `redirect` URL to complete the payment.
+A refused payment comes back in `placeOrder.errors`. Store the returned `payment_token` with the order in your front end (it is returned only by `placeOrder`), then redirect the customer to the `redirect` URL to complete the payment.
 
 > [!NOTE]
 > iDEAL no longer requires an issuer: send only the code. The customer picks their bank on the redirect page.
@@ -198,6 +199,7 @@ mutation doSepaPayment($cartId: String!, $returnUrl: String!) {
       number
       buckaroo_additional {
         transaction_id
+        payment_token
       }
     }
   }
@@ -208,11 +210,11 @@ mutation doSepaPayment($cartId: String!, $returnUrl: String!) {
 
 ### Retrieving the payment status
 
-Once the customer is redirected back, query the status with the stored `transaction_id`:
+Once the customer is redirected back, query the status with the stored `payment_token`. For a customer order, send the request with that customer's token as well.
 
 ```graphql
 mutation {
-  buckarooPaymentTransactionStatus(input: { transaction_id: "E397CF4C24E64AA299F45246F9906F45" }) {
+  buckarooPaymentTransactionStatus(input: { payment_token: "<payment_token from placeOrder>" }) {
     payment_status
     status_code
   }
@@ -222,7 +224,7 @@ mutation {
 For dynamic values, use variables instead:
 
 ```graphql
-mutation checkPaymentStatus($input: BuckarooPaymentTransactionStatusInput!) {
+mutation checkPaymentStatus($input: BuckarooPaymentTransactionInput!) {
   buckarooPaymentTransactionStatus(input: $input) {
     payment_status
     status_code
@@ -233,7 +235,7 @@ mutation checkPaymentStatus($input: BuckarooPaymentTransactionStatusInput!) {
 ```json
 {
   "input": {
-    "transaction_id": "E397CF4C24E64AA299F45246F9906F45"
+    "payment_token": "<payment_token from placeOrder>"
   }
 }
 ```
