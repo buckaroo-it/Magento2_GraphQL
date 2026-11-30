@@ -20,7 +20,7 @@
     "version" : "2.0.0",
     "minimum-stability": "stable",
     "require": {
-        "buckaroo/magento2": ">=2.7"
+        "buckaroo/magento2": ">=2.8"
     },
     "autoload": {
         "files": [

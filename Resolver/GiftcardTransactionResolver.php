@@ -19,134 +19,81 @@
  * @license   https://tldrlegal.com/license/mit-license
  */
 
+declare(strict_types=1);
+
 namespace Buckaroo\Magento2Graphql\Resolver;
 
-use Magento\Quote\Model\Quote;
-use Buckaroo\Magento2\Logging\Log;
-
-use Magento\Framework\Exception\LocalizedException;
+use Buckaroo\Magento2\Model\PartialPayment\Instrument\GiftcardFactory;
+use Buckaroo\Magento2Graphql\Model\PartialPayment\Applier;
 use Magento\Framework\GraphQl\Config\Element\Field;
-use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
-use Buckaroo\Magento2\Model\Giftcard\Api\ApiException;
-use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use Buckaroo\Magento2Graphql\Resolver\AbstractCartResolver;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
-use Buckaroo\Magento2\Model\Giftcard\Response\Giftcard as GiftcardResponse;
-use Buckaroo\Magento2\Model\Giftcard\Request\GiftcardInterface as GiftcardRequest;
+use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
+use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 
+/**
+ * buckarooProcessGiftcardTransaction: pay part of the cart with an inline giftcard
+ */
 class GiftcardTransactionResolver extends AbstractCartResolver
 {
     /**
-     * @var GetCartForUser
+     * @var GiftcardFactory
      */
-    protected $getCartForUser;
+    private GiftcardFactory $giftcardFactory;
 
     /**
-     * @var Log
+     * @var Applier
      */
-    private $logger;
+    private Applier $applier;
 
     /**
-     * @var \Buckaroo\Magento2\Model\Giftcard\Request\GiftcardInterface
+     * @param GetCartForUser $getCartForUser
+     * @param GiftcardFactory $giftcardFactory
+     * @param Applier $applier
      */
-    protected $giftcardRequest;
-
-    /**
-     * @var \Buckaroo\Magento2\Model\Giftcard\Response\Giftcard
-     */
-    protected $giftcardResponse;
-
     public function __construct(
         GetCartForUser $getCartForUser,
-        Log $logger,
-        GiftcardRequest $giftcardRequest,
-        GiftcardResponse $giftcardResponse
+        GiftcardFactory $giftcardFactory,
+        Applier $applier
     ) {
         parent::__construct($getCartForUser);
-        $this->logger = $logger;
-        $this->giftcardRequest = $giftcardRequest;
-        $this->giftcardResponse = $giftcardResponse;
+        $this->giftcardFactory = $giftcardFactory;
+        $this->applier = $applier;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         parent::resolve($field, $context, $info, $value, $args);
 
-        if (!$this->argumentExists($args, 'card_number')) {
-            throw new GraphQlInputException(__('Parameter `card_number` is required'));
+        foreach (['card_number', 'card_pin', 'giftcard_id', 'cart_id'] as $name) {
+            if (!$this->argumentExists($args, $name)) {
+                throw new GraphQlInputException(__('Parameter `%1` is required', $name));
+            }
         }
 
-        if (!$this->argumentExists($args, 'card_pin')) {
-            throw new GraphQlInputException(__('Parameter `card_pin` is required'));
-        }
+        $input = $args['input'];
+        $quote = $this->getQuote($input['cart_id'], $context);
 
-        if (!$this->argumentExists($args, 'giftcard_id')) {
-            throw new GraphQlInputException(__('Parameter `giftcard_id` is required'));
-        }
-
-        try {
-            $quote = $this->getQuote($args['input']['cart_id'], $context);
-            return $this->getResponse(
-                $quote,
-                $this->build($quote, $args)->send()
-            );
-        } catch (LocalizedException $e) {
-            $this->logger->addDebug((string)$e);
-            throw $e;
-        } catch (ApiException $e) {
-            $this->logger->addDebug($e->getMessage());
-            throw new GraphQlInputException(
-                __($e->getMessage()),
-                $e
-            );
-        } catch (\Throwable $th) {
-            $this->logger->addDebug((string)$th);
-            throw new GraphQlInputException(
-                __('Unknown buckaroo error occurred')
-            );
-        }
+        return $this->applier->apply($quote, $this->giftcardFactory->create([
+            'cardId' => trim($input['giftcard_id']),
+            'cardNumber' => trim($input['card_number']),
+            'pin' => trim($input['card_pin']),
+        ]));
     }
 
-    protected function getResponse(Quote $quote, $response)
-    {
-        $this->giftcardResponse->set($response, $quote);
-
-        if ($this->giftcardResponse->getErrorMessage() !== null) {
-            throw new ApiException($this->giftcardResponse->getErrorMessage());
-        }
-        return [
-            'remainder_amount' => $this->giftcardResponse->getRemainderAmount(),
-            'already_paid' => $this->giftcardResponse->getAlreadyPaid($quote),
-            'transaction' => [
-                'model' => $this->giftcardResponse->getCreatedTransaction()
-            ],
-            'quote' =>  $quote
-        ];
-    }
     /**
-     * Build giftcard request
+     * Whether a non-empty string argument is present in the input
      *
-     * @param Quote $quote
-     * @param array $args
-     *
-     * @return GiftcardRequest
+     * @param array|null $args
+     * @param string $name
+     * @return bool
      */
-    protected function build(Quote $quote, array $args)
+    private function argumentExists(?array $args, string $name): bool
     {
-        return $this->giftcardRequest
-            ->setCardId($args['input']['giftcard_id'])
-            ->setCardNumber($args['input']['card_number'])
-            ->setPin($args['input']['card_pin'])
-            ->setQuote($quote);
-    }
-
-    protected function argumentExists($args, $name)
-    {
-        if (!isset($args['input'])) {
-            return false;
-        }
-        return isset($args['input'][$name]) &&
-               is_string($args['input'][$name]) &&
-               strlen(trim($args['input'][$name])) > 0;
+        return isset($args['input'][$name])
+            && is_string($args['input'][$name])
+            && trim($args['input'][$name]) !== '';
     }
 }

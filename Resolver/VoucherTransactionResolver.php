@@ -19,122 +19,67 @@
  * @license   https://tldrlegal.com/license/mit-license
  */
 
+declare(strict_types=1);
+
 namespace Buckaroo\Magento2Graphql\Resolver;
 
-use Magento\Quote\Model\Quote;
-use Buckaroo\Magento2\Logging\Log;
-
-use Magento\Framework\Exception\LocalizedException;
+use Buckaroo\Magento2\Model\PartialPayment\Instrument\VoucherFactory;
+use Buckaroo\Magento2Graphql\Model\PartialPayment\Applier;
 use Magento\Framework\GraphQl\Config\Element\Field;
-use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
-use Buckaroo\Magento2\Model\Giftcard\Api\ApiException;
-use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use Buckaroo\Magento2Graphql\Resolver\AbstractCartResolver;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
-use Buckaroo\Magento2\Model\Giftcard\Response\Giftcard as GiftcardResponse;
-use Buckaroo\Magento2\Model\Voucher\ApplyVoucherRequestInterface;
+use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
+use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 
+/**
+ * buckarooProcessVoucherTransaction: pay part of the cart with a Buckaroo voucher
+ */
 class VoucherTransactionResolver extends AbstractCartResolver
 {
     /**
-     * @var GetCartForUser
+     * @var VoucherFactory
      */
-    protected $getCartForUser;
+    private VoucherFactory $voucherFactory;
 
     /**
-     * @var Log
+     * @var Applier
      */
-    private $logger;
+    private Applier $applier;
 
     /**
-     * @var \Buckaroo\Magento2\Model\Voucher\ApplyVoucherRequestInterface
+     * @param GetCartForUser $getCartForUser
+     * @param VoucherFactory $voucherFactory
+     * @param Applier $applier
      */
-    protected $voucherRequest;
-
-    /**
-     * @var \Buckaroo\Magento2\Model\Giftcard\Response\Giftcard
-     */
-    protected $giftcardResponse;
-
     public function __construct(
         GetCartForUser $getCartForUser,
-        Log $logger,
-        ApplyVoucherRequestInterface $voucherRequest,
-        GiftcardResponse $giftcardResponse
+        VoucherFactory $voucherFactory,
+        Applier $applier
     ) {
         parent::__construct($getCartForUser);
-        $this->logger = $logger;
-        $this->voucherRequest = $voucherRequest;
-        $this->giftcardResponse = $giftcardResponse;
+        $this->voucherFactory = $voucherFactory;
+        $this->applier = $applier;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         parent::resolve($field, $context, $info, $value, $args);
 
-        if (!$this->argumentExists($args, 'voucher_code')) {
-            throw new GraphQlInputException(__('Parameter `voucher_code` is required'));
+        foreach (['voucher_code', 'cart_id'] as $name) {
+            if (!isset($args['input'][$name]) || !is_string($args['input'][$name])
+                || trim($args['input'][$name]) === ''
+            ) {
+                throw new GraphQlInputException(__('Parameter `%1` is required', $name));
+            }
         }
 
-        try {
-            $quote = $this->getQuote($args['input']['cart_id'], $context);
-            return $this->getResponse(
-                $quote,
-                $this->build($quote, $args)->send()
-            );
-        } catch (LocalizedException $e) {
-            $this->logger->addDebug((string)$e);
-            throw $e;
-        } catch (ApiException $e) {
-            $this->logger->addDebug((string)$e);
-            throw new GraphQlInputException(
-                __($e->getMessage())
-            );
-        } catch (\Throwable $th) {
-            $this->logger->addDebug((string)$th);
-            throw new GraphQlInputException(
-                __('Unknown buckaroo error occurred')
-            );
-        }
-    }
+        $quote = $this->getQuote($args['input']['cart_id'], $context);
 
-    protected function getResponse(Quote $quote, $response)
-    {
-        $this->giftcardResponse->set($response, $quote);
-
-        if ($this->giftcardResponse->getErrorMessage() !== null) {
-            throw new ApiException($this->giftcardResponse->getErrorMessage());
-        }
-        return [
-            'remainder_amount' => $this->giftcardResponse->getRemainderAmount(),
-            'already_paid' => $this->giftcardResponse->getAlreadyPaid($quote),
-            'transaction' => [
-                'model' => $this->giftcardResponse->getCreatedTransaction()
-            ],
-            'quote' =>  $quote
-        ];
-    }
-    /**
-     * Build giftcard request
-     *
-     * @param array $args
-     *
-     * @return GiftcardRequest
-     */
-    protected function build(Quote $quote, array $args)
-    {
-        return $this->voucherRequest
-            ->setVoucherCode($args['input']['voucher_code'])
-            ->setQuote($quote);
-    }
-
-    protected function argumentExists($args, $name)
-    {
-        if (!isset($args['input'])) {
-            return false;
-        }
-        return isset($args['input'][$name]) &&
-            is_string($args['input'][$name]) &&
-            strlen(trim($args['input'][$name])) > 0;
+        return $this->applier->apply(
+            $quote,
+            $this->voucherFactory->create(['code' => trim($args['input']['voucher_code'])])
+        );
     }
 }
