@@ -1,0 +1,16 @@
+{
+    "buckaroo_graphql_payment_token": {
+        "column": {
+            "entity_id": true,
+            "order_id": true,
+            "token_hash": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "BUCKAROO_GRAPHQL_PAYMENT_TOKEN_TOKEN_HASH": true,
+            "BUCKAROO_GRAPHQL_PAYMENT_TOKEN_ORDER_ID": true,
+            "BUCKAROO_GRAPHQL_PAYMENT_TOKEN_ORDER_ID_SALES_ORDER_ENTITY_ID": true
+        }
+    }
+}

@@ -36,11 +36,13 @@ use Magento\Sales\Model\Order;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Buckaroo\Magento2\Model\Transaction\Status\ProcessResponse;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
-use Magento\Framework\GraphQl\Exception\GraphQlAuthorizationException;
-use Magento\Sales\Model\ResourceModel\Order\Payment\Transaction\Collection as TransactionCollection;
+use Buckaroo\Magento2Graphql\Model\PaymentToken;
+use Magento\Sales\Api\OrderRepositoryInterface;
 
 /**
  * Order output class
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  */
 class ProcessTransactionOutput implements ResolverInterface
 {
@@ -71,9 +73,14 @@ class ProcessTransactionOutput implements ResolverInterface
     protected $accountConfig;
 
     /**
-     * @var \Magento\Sales\Model\ResourceModel\Order\Payment\Transaction\Collection
+     * @var PaymentToken
      */
-    protected $transactionCollection;
+    private PaymentToken $paymentToken;
+
+    /**
+     * @var OrderRepositoryInterface
+     */
+    private OrderRepositoryInterface $orderRepository;
 
     /**
      * @var \Magento\Framework\Encryption\Encryptor
@@ -86,7 +93,8 @@ class ProcessTransactionOutput implements ResolverInterface
      * @param Json $client
      * @param Log $logger
      * @param Account $accountConfig
-     * @param TransactionCollection $transactionCollection
+     * @param PaymentToken $paymentToken
+     * @param OrderRepositoryInterface $orderRepository
      * @param Encryptor $encryptor
      */
     public function __construct(
@@ -95,7 +103,8 @@ class ProcessTransactionOutput implements ResolverInterface
         Json $client,
         Log $logger,
         Account $accountConfig,
-        TransactionCollection $transactionCollection,
+        PaymentToken $paymentToken,
+        OrderRepositoryInterface $orderRepository,
         Encryptor $encryptor
     ) {
         $this->logger = $logger;
@@ -103,7 +112,8 @@ class ProcessTransactionOutput implements ResolverInterface
         $this->client = $client;
         $this->transactionResponseInterfaceFactory = $transactionResponseInterfaceFactory;
         $this->accountConfig = $accountConfig;
-        $this->transactionCollection = $transactionCollection;
+        $this->paymentToken = $paymentToken;
+        $this->orderRepository = $orderRepository;
         $this->encryptor = $encryptor;
     }
 
@@ -118,33 +128,13 @@ class ProcessTransactionOutput implements ResolverInterface
         ?array $args = null
     ) {
         try {
-
-            $order = $this->getOrder(
-                $args['input']['transaction_id']
-            );
-
-            if ($order === null) {
-                throw new GraphQlInputException(
-                    __("Cannot find order based on transaction_id `{$args['input']['transaction_id']}`")
-                );
-            }
-
-            if ($context->getUserId() !== (int)$order->getCustomerId()) {
-                throw new GraphQlAuthorizationException(
-                    __('The current user cannot perform operations on this order')
-                );
-            }
+            $order = $this->getOrder($args['input']['payment_token'] ?? null, (int)$context->getUserId());
+            $transactionKey = $this->getTransactionKey($order);
 
             return $this->processResponse->process(
-                $this->doRequest(
-                    $args['input']['transaction_id'],
-                    $order
-                ),
+                $this->doRequest($transactionKey, $order),
                 $order
             );
-        } catch (GraphQlAuthorizationException $e) {
-            $this->logger->addDebug((string)$e);
-            throw $e;
         } catch (GraphQlInputException $e) {
             $this->logger->addDebug((string)$e);
             throw $e;
@@ -157,25 +147,47 @@ class ProcessTransactionOutput implements ResolverInterface
     }
 
     /**
-     * Get order by transaction id
+     * Get the order the payment token was issued for, if the caller may see it
      *
-     * @param string $transaction_id
+     * Customer orders also need the token of that customer. Not found and not allowed get the same
+     * answer, so the response does not reveal whether an order exists.
      *
-     * @return \Magento\Sales\Model\Order
+     * @param mixed $paymentToken
+     * @param int $userId
+     * @return Order
+     * @throws GraphQlInputException
      */
-    protected function getOrder(string $transaction_id)
+    private function getOrder($paymentToken, int $userId): Order
     {
-        /** @var \Magento\Sales\Model\Order\Payment\Transaction */
-        $transaction = $this->transactionCollection
-            ->addFieldToFilter(
-                'txn_id',
-                ['eq' => $transaction_id]
-            )
-            ->getFirstItem();
+        $orderId = $this->paymentToken->getOrderId($paymentToken);
+        $order = $orderId !== null ? $this->orderRepository->get($orderId) : null;
 
-        if ($transaction->getTxnId() !== null) {
-            return $transaction->getOrder();
+        $customerId = $order ? (int)$order->getCustomerId() : 0;
+        if (!$order instanceof Order || ($customerId > 0 && $customerId !== $userId)) {
+            throw new GraphQlInputException(__('No order found for this payment token'));
         }
+
+        return $order;
+    }
+
+    /**
+     * Buckaroo transaction key of the order's payment
+     *
+     * @param Order $order
+     * @return string
+     * @throws GraphQlInputException
+     */
+    private function getTransactionKey(Order $order): string
+    {
+        $payment = $order->getPayment();
+        $key = $payment ? (string)($payment->getAdditionalInformation('buckaroo_original_transaction_key')
+            ?: $payment->getLastTransId()) : '';
+
+        if ($key === '') {
+            throw new GraphQlInputException(__('No Buckaroo transaction found for this order'));
+        }
+
+        return $key;
     }
 
     /**

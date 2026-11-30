@@ -24,7 +24,9 @@ declare(strict_types=1);
 namespace Buckaroo\Magento2Graphql\Test\Unit\Resolver\Cart;
 
 use Buckaroo\Magento2\Api\Data\BuckarooResponseDataInterface;
+use Buckaroo\Magento2Graphql\Model\PaymentToken;
 use Buckaroo\Magento2Graphql\Resolver\Cart\OrderOutput;
+use Magento\Sales\Model\OrderFactory;
 use Buckaroo\Transaction\Response\TransactionResponse;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
@@ -44,6 +46,7 @@ class OrderOutputTest extends TestCase
 
     public function testReturnsNullForAnotherOrder(): void
     {
+        // No token is issued for an order whose response is not in this request (order history)
         $this->assertNull($this->resolve($this->response(['Invoice' => '300000001']), ['number' => '300000099']));
     }
 
@@ -58,8 +61,11 @@ class OrderOutputTest extends TestCase
         $payment->method('getAdditionalInformation')->with('buckaroo_original_transaction_key')->willReturn('KEY1');
         $order = $this->createMock(Order::class);
         $order->method('getPayment')->willReturn($payment);
+        $order->method('getId')->willReturn(7);
 
-        $this->assertSame('KEY1', $this->resolve($this->response([]), ['number' => '300000001', 'model' => $order])['transaction_id']);
+        $result = $this->resolve($this->response([]), ['number' => '300000001', 'model' => $order]);
+        $this->assertSame('KEY1', $result['transaction_id']);
+        $this->assertSame('token-for-7', $result['payment_token']);
     }
 
     private function response(array $data): TransactionResponse
@@ -75,7 +81,10 @@ class OrderOutputTest extends TestCase
         $data = $this->createMock(BuckarooResponseDataInterface::class);
         $data->method('getResponse')->willReturn($response);
 
-        return (new OrderOutput($data))->resolve(
+        $paymentToken = $this->createMock(PaymentToken::class);
+        $paymentToken->method('issue')->willReturnCallback(fn(int $orderId) => 'token-for-' . $orderId);
+
+        return (new OrderOutput($data, $paymentToken, $this->createMock(OrderFactory::class)))->resolve(
             $this->createMock(Field::class),
             null,
             $this->createMock(ResolveInfo::class),
