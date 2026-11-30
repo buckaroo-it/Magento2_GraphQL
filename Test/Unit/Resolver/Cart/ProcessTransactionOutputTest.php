@@ -23,7 +23,10 @@ declare(strict_types=1);
 
 namespace Buckaroo\Magento2Graphql\Test\Unit\Resolver\Cart;
 
+use Buckaroo\Magento2\Api\Data\TransactionStatusResponseInterface;
 use Buckaroo\Magento2\Api\Data\TransactionStatusResponseInterfaceFactory;
+use Buckaroo\Magento2\Model\Service\Order as OrderService;
+use Magento\Sales\Model\Order\Payment;
 use Buckaroo\Magento2\Gateway\Http\Client\Json;
 use Buckaroo\Magento2\Logging\Log;
 use Buckaroo\Magento2\Model\ConfigProvider\Account;
@@ -62,6 +65,90 @@ class ProcessTransactionOutputTest extends TestCase
         $this->resolve(10, $this->order(5), 0);
     }
 
+    public function testAFailedStatusCancelsTheOrderThroughThePluginOrderService(): void
+    {
+        $order = $this->payableOrder();
+        $orderService = $this->createMock(OrderService::class);
+        $orderService->expects($this->once())->method('cancel')->with($order, 490)->willReturn(true);
+
+        $result = $this->resolveStatus($order, 490, ['payment_status' => 'failed', 'status_code' => 490], $orderService);
+
+        $this->assertSame('failed', $result['payment_status']);
+    }
+
+    public function testASuccessfulStatusDoesNotCancel(): void
+    {
+        $orderService = $this->createMock(OrderService::class);
+        $orderService->expects($this->never())->method('cancel');
+
+        $this->resolveStatus($this->payableOrder(), 190, ['payment_status' => 'success', 'status_code' => 190], $orderService);
+    }
+
+    public function testACancelErrorStillReportsTheStatus(): void
+    {
+        $orderService = $this->createMock(OrderService::class);
+        $orderService->method('cancel')->willThrowException(new \RuntimeException('lock not acquired'));
+
+        $result = $this->resolveStatus(
+            $this->payableOrder(),
+            490,
+            ['payment_status' => 'failed', 'status_code' => 490],
+            $orderService
+        );
+
+        $this->assertSame('failed', $result['payment_status']);
+    }
+
+    private function payableOrder(): Order
+    {
+        $payment = $this->createMock(Payment::class);
+        $payment->method('getAdditionalInformation')->willReturnMap([
+            ['buckaroo_original_transaction_key', 'KEY1'],
+            ['buckaroo_payment_in_test_mode', true],
+        ]);
+        $order = $this->createMock(Order::class);
+        $order->method('getCustomerId')->willReturn(0);
+        $order->method('getPayment')->willReturn($payment);
+
+        return $order;
+    }
+
+    private function resolveStatus(Order $order, int $statusCode, array $processResult, OrderService $orderService): array
+    {
+        $paymentToken = $this->createMock(PaymentToken::class);
+        $paymentToken->method('getOrderId')->willReturn(10);
+        $repository = $this->createMock(OrderRepositoryInterface::class);
+        $repository->method('get')->willReturn($order);
+        $client = $this->createMock(Json::class);
+        $client->method('doStatusRequest')->willReturn(['Status' => ['Code' => ['Code' => $statusCode]]]);
+        $statusResponse = $this->createMock(TransactionStatusResponseInterface::class);
+        $statusResponse->method('getStatusCode')->willReturn($statusCode);
+        $factory = $this->createMock(TransactionStatusResponseInterfaceFactory::class);
+        $factory->method('create')->willReturn($statusResponse);
+        $processResponse = $this->createMock(ProcessResponse::class);
+        $processResponse->method('process')->willReturn($processResult);
+        $context = $this->createMock(ContextInterface::class);
+        $context->method('getUserId')->willReturn(0);
+
+        return (new ProcessTransactionOutput(
+            $processResponse,
+            $factory,
+            $client,
+            $this->createMock(Log::class),
+            $this->createMock(Account::class),
+            $paymentToken,
+            $repository,
+            $orderService,
+            $this->createMock(Encryptor::class)
+        ))->resolve(
+            $this->createMock(Field::class),
+            $context,
+            $this->createMock(ResolveInfo::class),
+            null,
+            ['input' => ['payment_token' => str_repeat('ab', 32)]]
+        );
+    }
+
     private function expectRefused(): void
     {
         $this->expectException(GraphQlInputException::class);
@@ -95,6 +182,7 @@ class ProcessTransactionOutputTest extends TestCase
             $this->createMock(Account::class),
             $paymentToken,
             $repository,
+            $this->createMock(OrderService::class),
             $this->createMock(Encryptor::class)
         ))->resolve(
             $this->createMock(Field::class),

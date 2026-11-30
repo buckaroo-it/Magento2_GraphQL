@@ -38,6 +38,7 @@ use Buckaroo\Magento2\Model\Transaction\Status\ProcessResponse;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Buckaroo\Magento2Graphql\Model\PaymentToken;
 use Magento\Sales\Api\OrderRepositoryInterface;
+use Buckaroo\Magento2\Model\Service\Order as OrderService;
 
 /**
  * Order output class
@@ -83,6 +84,11 @@ class ProcessTransactionOutput implements ResolverInterface
     private OrderRepositoryInterface $orderRepository;
 
     /**
+     * @var OrderService
+     */
+    private OrderService $orderService;
+
+    /**
      * @var \Magento\Framework\Encryption\Encryptor
      */
     protected $encryptor;
@@ -95,6 +101,7 @@ class ProcessTransactionOutput implements ResolverInterface
      * @param Account $accountConfig
      * @param PaymentToken $paymentToken
      * @param OrderRepositoryInterface $orderRepository
+     * @param OrderService $orderService
      * @param Encryptor $encryptor
      */
     public function __construct(
@@ -105,6 +112,7 @@ class ProcessTransactionOutput implements ResolverInterface
         Account $accountConfig,
         PaymentToken $paymentToken,
         OrderRepositoryInterface $orderRepository,
+        OrderService $orderService,
         Encryptor $encryptor
     ) {
         $this->logger = $logger;
@@ -114,6 +122,7 @@ class ProcessTransactionOutput implements ResolverInterface
         $this->accountConfig = $accountConfig;
         $this->paymentToken = $paymentToken;
         $this->orderRepository = $orderRepository;
+        $this->orderService = $orderService;
         $this->encryptor = $encryptor;
     }
 
@@ -131,10 +140,14 @@ class ProcessTransactionOutput implements ResolverInterface
             $order = $this->getOrder($args['input']['payment_token'] ?? null, (int)$context->getUserId());
             $transactionKey = $this->getTransactionKey($order);
 
-            return $this->processResponse->process(
-                $this->doRequest($transactionKey, $order),
-                $order
-            );
+            $response = $this->doRequest($transactionKey, $order);
+            $result = $this->processResponse->process($response, $order);
+
+            if (($result['payment_status'] ?? null) === 'failed') {
+                $this->cancelOrder($order, (int)$response->getStatusCode());
+            }
+
+            return $result;
         } catch (GraphQlInputException $e) {
             $this->logger->addDebug((string)$e);
             throw $e;
@@ -168,6 +181,32 @@ class ProcessTransactionOutput implements ResolverInterface
         }
 
         return $order;
+    }
+
+    /**
+     * Cancel the order through the plugin's cancel path, as a failed return in the Luma checkout does
+     *
+     * ProcessResponse only cancels the order object in memory. The plugin's Order service cancels and
+     * saves it under the order lock the push uses, and leaves it alone when it is invoiced, paid or
+     * waiting for Buckaroo's confirmation of an unknown outcome.
+     *
+     * @param Order $order
+     * @param int $statusCode
+     * @return void
+     */
+    private function cancelOrder(Order $order, int $statusCode): void
+    {
+        try {
+            $this->orderService->cancel($order, $statusCode);
+        } catch (\Throwable $th) {
+            // The status itself is still reported; the push or the cancel cron can cancel the order later
+            $this->logger->addError(sprintf(
+                '%s|order %s|cancel failed: %s',
+                __METHOD__,
+                $order->getIncrementId(),
+                $th->getMessage()
+            ));
+        }
     }
 
     /**
