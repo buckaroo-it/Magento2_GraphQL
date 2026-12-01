@@ -112,8 +112,10 @@ class SetReturnUrl extends AbstractCartResolver
 
         try {
             $quote = $this->getQuote($cartId, $context);
-            // Kept for front ends built on 1.x: the masked cart id is appended to the URL
-            $quote->getPayment()->setAdditionalInformation(self::ADDITIONAL_RETURN_URL, rtrim($returnUrl, '/') . '/' . $cartId);
+            $quote->getPayment()->setAdditionalInformation(
+                self::ADDITIONAL_RETURN_URL,
+                $this->withCartId($returnUrl, $cartId)
+            );
             $this->cartRepository->save($quote);
         } catch (\Throwable $th) {
             $this->logger->addDebug((string)$th);
@@ -125,5 +127,24 @@ class SetReturnUrl extends AbstractCartResolver
         return [
             "success" => true
         ];
+    }
+
+    /**
+     * Append the masked cart id as 1.x did, but only to a plain path URL
+     *
+     * A URL with a query, a fragment or placeholders is stored as given, so the cart id does not end up
+     * inside a query value such as the payment token.
+     *
+     * @param string $returnUrl
+     * @param string $cartId
+     * @return string
+     */
+    private function withCartId(string $returnUrl, string $cartId): string
+    {
+        if (strpbrk($returnUrl, '?#{') !== false) {
+            return $returnUrl;
+        }
+
+        return rtrim($returnUrl, '/') . '/' . rawurlencode($cartId);
     }
 }

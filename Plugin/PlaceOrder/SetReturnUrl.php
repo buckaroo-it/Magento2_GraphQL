@@ -31,8 +31,9 @@ use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 use Magento\QuoteGraphQl\Model\Resolver\PlaceOrder;
 
 /**
- * Stores the headless return URL of placeOrder (buckaroo_return_url, or the store default) on the payment
- * of the cart before it becomes an order. Only for Buckaroo payment methods.
+ * Before a Buckaroo cart becomes an order through GraphQL: marks the payment as a GraphQL order and stores
+ * the headless return URL (buckaroo_return_url of placeOrder, a URL from setBuckarooReturnUrl, or the
+ * store default).
  */
 class SetReturnUrl
 {
@@ -99,18 +100,18 @@ class SetReturnUrl
             return;
         }
 
+        // Lasting marker for later requests about this order (admin capture/refund: static push URL)
+        $payment->setAdditionalInformation(ReturnUrl::GRAPHQL_ORDER_KEY, true);
+
         // Explicit input wins; otherwise keep a URL set with setBuckarooReturnUrl, else use the store default
         $input = $args['input']['buckaroo_return_url'] ?? null;
-        if ($input === null && $payment->getAdditionalInformation(ReturnUrl::PAYMENT_KEY)) {
-            return;
+        if ($input !== null || !$payment->getAdditionalInformation(ReturnUrl::PAYMENT_KEY)) {
+            $url = $this->returnUrl->resolve($input, $storeId);
+            if ($url !== null) {
+                $payment->setAdditionalInformation(ReturnUrl::PAYMENT_KEY, $url);
+            }
         }
 
-        $url = $this->returnUrl->resolve($input, $storeId);
-        if ($url === null) {
-            return;
-        }
-
-        $payment->setAdditionalInformation(ReturnUrl::PAYMENT_KEY, $url);
         $this->cartRepository->save($quote);
     }
 }

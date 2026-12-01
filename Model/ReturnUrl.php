@@ -46,6 +46,16 @@ class ReturnUrl
      */
     public const PAYMENT_KEY = 'buckaroo_graphql_return_url';
 
+    /**
+     * Set on the payment of every Buckaroo order placed through GraphQL placeOrder
+     */
+    public const GRAPHQL_ORDER_KEY = 'buckaroo_graphql_order';
+
+    /**
+     * Key used by module 1.x and setBuckarooReturnUrl before 2.0.0; still marks older orders as GraphQL orders
+     */
+    public const LEGACY_PAYMENT_KEY = 'buckaroo_return_url';
+
     public const XPATH_DEFAULT_URL = 'buckaroo_magento2_graphql/configuration/return_url';
     public const XPATH_ALLOWED_HOSTS = 'buckaroo_magento2_graphql/configuration/allowed_return_hosts';
 
