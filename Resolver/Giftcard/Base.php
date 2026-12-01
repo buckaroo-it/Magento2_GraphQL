@@ -22,26 +22,30 @@
 namespace Buckaroo\Magento2Graphql\Resolver\Giftcard;
 
 use Buckaroo\Magento2\Model\GroupTransaction;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\InputException;
 
+/**
+ * Base of the resolvers that read a field of a giftcard group transaction
+ */
 abstract class Base
 {
-
+    /**
+     * A field of the group transaction in the parent value
+     *
+     * @param string $key
+     * @param array $value
+     * @return mixed
+     * @throws InputException
+     */
     public function getField(string $key, array $value)
     {
-        if (
-            empty($value['model']) ||
-            !is_object($value['model']) ||
-            !$value['model'] instanceof GroupTransaction
-            ) {
-            throw new GraphQlInputException(
-               __('Cannot find group transaction model')
-            );
+        if (empty($value['model']) || !$value['model'] instanceof GroupTransaction) {
+            throw new InputException(__('Cannot find group transaction model'), ErrorCode::UNKNOWN);
         }
-       
-        /** @var GroupTransaction */
+
+        /** @var GroupTransaction $groupTransaction */
         $groupTransaction = $value['model'];
         return $groupTransaction->getData($key);
     }
-   
 }

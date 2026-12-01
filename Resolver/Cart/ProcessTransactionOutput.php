@@ -33,13 +33,13 @@ use Buckaroo\Magento2\Api\Data\TransactionStatusResponseInterfaceFactory;
 use Buckaroo\Magento2\Helper\Data as BuckarooData;
 use Buckaroo\Magento2\Observer\AddInTestModeMessage;
 use Magento\Sales\Model\Order;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Buckaroo\Magento2\Model\Transaction\Status\ProcessResponse;
-use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Buckaroo\Magento2Graphql\Model\PaymentToken;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Buckaroo\Magento2\Model\Service\Order as OrderService;
 use Buckaroo\Magento2Graphql\Model\CartRestorer;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 
 /**
  * Order output class
@@ -101,6 +101,11 @@ class ProcessTransactionOutput implements ResolverInterface
     private CartRestorer $cartRestorer;
 
     /**
+     * @var ErrorMapper
+     */
+    private ErrorMapper $errorMapper;
+
+    /**
      * @param ProcessResponse $processResponse
      * @param TransactionStatusResponseInterfaceFactory $transactionResponseInterfaceFactory
      * @param Json $client
@@ -111,6 +116,7 @@ class ProcessTransactionOutput implements ResolverInterface
      * @param OrderService $orderService
      * @param Encryptor $encryptor
      * @param CartRestorer $cartRestorer
+     * @param ErrorMapper $errorMapper
      */
     public function __construct(
         ProcessResponse $processResponse,
@@ -122,7 +128,8 @@ class ProcessTransactionOutput implements ResolverInterface
         OrderRepositoryInterface $orderRepository,
         OrderService $orderService,
         Encryptor $encryptor,
-        CartRestorer $cartRestorer
+        CartRestorer $cartRestorer,
+        ErrorMapper $errorMapper
     ) {
         $this->logger = $logger;
         $this->processResponse = $processResponse;
@@ -134,6 +141,7 @@ class ProcessTransactionOutput implements ResolverInterface
         $this->orderService = $orderService;
         $this->encryptor = $encryptor;
         $this->cartRestorer = $cartRestorer;
+        $this->errorMapper = $errorMapper;
     }
 
     /**
@@ -168,14 +176,8 @@ class ProcessTransactionOutput implements ResolverInterface
                 'redirect_to_cart'         => $cancelled,
                 'awaiting_confirmation'    => $status === 'processing' || ($status === 'failed' && !$cancelled),
             ];
-        } catch (GraphQlInputException $e) {
-            $this->logger->addDebug((string)$e);
-            throw $e;
         } catch (\Throwable $th) {
-            $this->logger->addDebug((string)$th);
-            throw new GraphQlInputException(
-                __('Unknown buckaroo error occurred')
-            );
+            throw $this->errorMapper->fromThrowable($th, __METHOD__);
         }
     }
 
@@ -188,7 +190,7 @@ class ProcessTransactionOutput implements ResolverInterface
      * @param mixed $paymentToken
      * @param int $userId
      * @return Order
-     * @throws GraphQlInputException
+     * @throws \Magento\Framework\Exception\LocalizedException
      */
     private function getOrder($paymentToken, int $userId): Order
     {
@@ -197,7 +199,7 @@ class ProcessTransactionOutput implements ResolverInterface
 
         $customerId = $order ? (int)$order->getCustomerId() : 0;
         if (!$order instanceof Order || ($customerId > 0 && $customerId !== $userId)) {
-            throw new GraphQlInputException(__('No order found for this payment token'));
+            throw $this->errorMapper->create(ErrorCode::NOT_FOUND, __('No order found for this payment token'));
         }
 
         return $order;
@@ -235,7 +237,7 @@ class ProcessTransactionOutput implements ResolverInterface
      *
      * @param Order $order
      * @return string
-     * @throws GraphQlInputException
+     * @throws \Magento\Framework\Exception\LocalizedException
      */
     private function getTransactionKey(Order $order): string
     {
@@ -244,7 +246,7 @@ class ProcessTransactionOutput implements ResolverInterface
             ?: $payment->getLastTransId()) : '';
 
         if ($key === '') {
-            throw new GraphQlInputException(__('No Buckaroo transaction found for this order'));
+            throw $this->errorMapper->create(ErrorCode::NOT_FOUND, __('No Buckaroo transaction found for this order'));
         }
 
         return $key;
@@ -257,28 +259,23 @@ class ProcessTransactionOutput implements ResolverInterface
      * @param Order  $order
      *
      * @return TransactionStatusResponseInterface
-     * @throws GraphQlNoSuchEntityException
+     * @throws \Magento\Framework\Exception\LocalizedException
      */
     protected function doRequest(string $transaction_id, Order $order): TransactionStatusResponseInterface
     {
         $store = $order->getStore();
+        $secretKey = $this->encryptor->decrypt((string)$this->accountConfig->getSecretKey($store));
+        $websiteKey = $this->encryptor->decrypt((string)$this->accountConfig->getMerchantKey($store));
+        if ($secretKey === '' || $websiteKey === '') {
+            throw $this->errorMapper->configurationError();
+        }
 
-        $this->client->setSecretKey(
-            $this->encryptor->decrypt(
-                (string)$this->accountConfig->getSecretKey($store)
-            )
-        );
-        $this->client->setWebsiteKey(
-            $this->encryptor->decrypt(
-                (string)$this->accountConfig->getMerchantKey($store)
-            )
-        );
+        $this->client->setSecretKey($secretKey);
+        $this->client->setWebsiteKey($websiteKey);
 
         $data = $this->client->doStatusRequest($transaction_id, $this->getMode($order));
         if (!is_array($data) || empty($data)) {
-            throw new GraphQlNoSuchEntityException(
-                __('Unable to get order details')
-            );
+            throw $this->errorMapper->create(ErrorCode::UNKNOWN, __('Unable to get order details'));
         }
 
         return $this->transactionResponseInterfaceFactory->create(

@@ -91,6 +91,12 @@ type BuckarooPaymentTransactionOutput {
 }
 
 # Overrides
+enum PlaceOrderErrorCodes {
+    BUCKAROO_PAYMENT_REJECTED @doc(description: "Buckaroo refused the payment; the message holds the reason for the shopper")
+    BUCKAROO_METHOD_UNAVAILABLE @doc(description: "The selected Buckaroo payment method is not active or not allowed for this cart")
+    BUCKAROO_UNKNOWN @doc(description: "The Buckaroo payment request failed for another reason")
+}
+
 type AvailablePaymentMethod {
     buckaroo_additional: [BuckarooAdditionalData]
     @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\AdditionalData")

@@ -24,9 +24,10 @@ declare(strict_types=1);
 namespace Buckaroo\Magento2Graphql\Resolver;
 
 use Buckaroo\Magento2\Model\PartialPayment\Instrument\VoucherFactory;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 use Buckaroo\Magento2Graphql\Model\PartialPayment\Applier;
 use Magento\Framework\GraphQl\Config\Element\Field;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 
@@ -49,13 +50,15 @@ class VoucherTransactionResolver extends AbstractCartResolver
      * @param GetCartForUser $getCartForUser
      * @param VoucherFactory $voucherFactory
      * @param Applier $applier
+     * @param ErrorMapper $errorMapper
      */
     public function __construct(
         GetCartForUser $getCartForUser,
         VoucherFactory $voucherFactory,
-        Applier $applier
+        Applier $applier,
+        ErrorMapper $errorMapper
     ) {
-        parent::__construct($getCartForUser);
+        parent::__construct($getCartForUser, $errorMapper);
         $this->voucherFactory = $voucherFactory;
         $this->applier = $applier;
     }
@@ -71,7 +74,7 @@ class VoucherTransactionResolver extends AbstractCartResolver
             if (!isset($args['input'][$name]) || !is_string($args['input'][$name])
                 || trim($args['input'][$name]) === ''
             ) {
-                throw new GraphQlInputException(__('Parameter `%1` is required', $name));
+                throw $this->errorMapper->create(ErrorCode::VALIDATION, __('Parameter `%1` is required', $name));
             }
         }
 

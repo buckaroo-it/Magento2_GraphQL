@@ -29,7 +29,9 @@ use Buckaroo\Magento2\Model\PartialPayment\Instrument\InstrumentInterface;
 use Buckaroo\Magento2\Model\PartialPayment\PartialPaymentMethods;
 use Buckaroo\Magento2\Model\PartialPayment\PartialPaymentRejectedException;
 use Buckaroo\Magento2\Model\PartialPayment\PartialPaymentUnavailableException;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
+use Buckaroo\Magento2Graphql\Model\Error\InputException;
 use Magento\Quote\Model\Quote;
 
 /**
@@ -42,6 +44,10 @@ use Magento\Quote\Model\Quote;
  */
 class Applier
 {
+    /** Messages of Model/PartialPayment/ApplyService refusals that are not about the instrument */
+    private const METHOD_NOT_AVAILABLE = 'This payment method is not available.';
+    private const CART_NOT_ACTIVE = "The cart isn't active.";
+
     /**
      * @var ApplyService
      */
@@ -58,18 +64,26 @@ class Applier
     private Log $logger;
 
     /**
+     * @var ErrorMapper
+     */
+    private ErrorMapper $errorMapper;
+
+    /**
      * @param ApplyService $applyService
      * @param PartialPaymentMethods $partialPaymentMethods
      * @param Log $logger
+     * @param ErrorMapper $errorMapper
      */
     public function __construct(
         ApplyService $applyService,
         PartialPaymentMethods $partialPaymentMethods,
-        Log $logger
+        Log $logger,
+        ErrorMapper $errorMapper
     ) {
         $this->applyService = $applyService;
         $this->partialPaymentMethods = $partialPaymentMethods;
         $this->logger = $logger;
+        $this->errorMapper = $errorMapper;
     }
 
     /**
@@ -78,18 +92,31 @@ class Applier
      * @param Quote $quote
      * @param InstrumentInterface $instrument
      * @return array
-     * @throws GraphQlInputException
+     * @throws InputException
      */
     public function apply(Quote $quote, InstrumentInterface $instrument): array
     {
         try {
             $result = $this->applyService->apply($quote, $instrument);
-        } catch (PartialPaymentRejectedException|PartialPaymentUnavailableException $e) {
+        } catch (PartialPaymentRejectedException $e) {
             // Both carry a message that is safe to show the shopper
-            throw new GraphQlInputException(__($e->getMessage()), $e);
+            throw new InputException(__($e->getMessage()), $this->getRejectionCode($e), $e);
+        } catch (PartialPaymentUnavailableException $e) {
+            // Buckaroo could not be reached, refused the shop's credentials or gave no usable answer
+            if ($this->errorMapper->isConfigurationError($e)) {
+                throw $this->errorMapper->configurationError($e);
+            }
+            throw new InputException(__($e->getMessage()), ErrorCode::UNKNOWN, $e);
         } catch (\Throwable $th) {
             $this->logger->addError(__METHOD__ . '|' . $instrument->getServiceCode() . '|' . $th->getMessage());
-            throw new GraphQlInputException(__('The payment could not be processed. Please try again.'));
+            if ($this->errorMapper->isConfigurationError($th)) {
+                throw $this->errorMapper->configurationError($th);
+            }
+            throw new InputException(
+                __('The payment could not be processed. Please try again.'),
+                ErrorCode::UNKNOWN,
+                $th instanceof \Exception ? $th : null
+            );
         }
 
         $transaction = $result->getTransaction();
@@ -106,5 +133,23 @@ class Applier
             'transaction' => ['model' => $transaction],
             'quote' => $quote,
         ];
+    }
+
+    /**
+     * The error code for a refusal: the plugin also refuses for an inactive cart or an unavailable method
+     *
+     * @param PartialPaymentRejectedException $exception
+     * @return string
+     */
+    private function getRejectionCode(PartialPaymentRejectedException $exception): string
+    {
+        switch ($exception->getRawMessage()) {
+            case self::METHOD_NOT_AVAILABLE:
+                return ErrorCode::METHOD_UNAVAILABLE;
+            case self::CART_NOT_ACTIVE:
+                return ErrorCode::VALIDATION;
+            default:
+                return ErrorCode::PAYMENT_REJECTED;
+        }
     }
 }
