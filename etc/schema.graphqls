@@ -20,7 +20,7 @@ type Mutation {
 
     setBuckarooReturnUrl(
         input: BuckarooReturnUrlInput!
-    ): BuckarooReturnUrl @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\SetReturnUrl")
+    ): BuckarooReturnUrl @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\SetReturnUrl") @deprecated(reason: "Send buckaroo_return_url with placeOrder instead.")
 
     buckarooProcessGiftcardTransaction(
         input: BuckarooProcessGiftcardTransactionInput
@@ -102,6 +102,10 @@ type CustomerOrder {
     buckaroo_additional: BuckarooOrderOutput
     @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\OrderOutput")
     @doc(description: "Buckaroo result of the order placed in this request (placeOrder.orderV2). Null for other orders.")
+}
+
+input PlaceOrderInput {
+    buckaroo_return_url: String @doc(description: "Where the shopper is sent after the payment, once Magento has processed the Buckaroo return. http(s) on an allowed host; the placeholders order_number and payment_token, each written in double curly braces (see the README). Without it, the store's Headless Return URL setting is used.")
 }
 
 # Payment method input: one field per Buckaroo method, named after the method code (Magento core pattern).

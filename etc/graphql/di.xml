@@ -67,4 +67,7 @@
     <type name="Magento\Framework\Stdlib\Cookie\PhpCookieManager">
         <plugin name="fixSession" type="Buckaroo\Magento2Graphql\Plugin\FixSession" sortOrder="10" disabled="false" />
     </type>
+    <type name="Magento\QuoteGraphQl\Model\Resolver\PlaceOrder">
+        <plugin name="buckaroo_graphql_set_return_url" type="Buckaroo\Magento2Graphql\Plugin\PlaceOrder\SetReturnUrl" />
+    </type>
 </config>

@@ -22,7 +22,7 @@ namespace Buckaroo\Magento2Graphql\Helper;
 
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Registry;
-use Buckaroo\Magento2Graphql\Resolver\Cart\SetReturnUrl;
+use Buckaroo\Magento2Graphql\Model\ReturnUrl;
 
 class GraphqlDetector
 {
@@ -114,8 +114,7 @@ class GraphqlDetector
                 if ($order->getPayment()) {
                     $additionalInfo = $order->getPayment()->getAdditionalInformation();
 
-                    // Check for the GraphQL return URL marker set by SetReturnUrl resolver
-                    if (isset($additionalInfo[SetReturnUrl::ADDITIONAL_RETURN_URL])) {
+                    if ($this->isMarkedAsGraphqlOrder((array)$additionalInfo)) {
                         return true;
                     }
                 }
@@ -126,6 +125,23 @@ class GraphqlDetector
         }
 
         return false;
+    }
+
+    /**
+     * Whether the payment carries a GraphQL marker
+     *
+     * Marked by placeOrder (2.0.0), by a headless return URL, by the return URL key of module 1.x on
+     * older orders, or by the payment origin set by the GraphQL data provider.
+     *
+     * @param array $additionalInfo
+     * @return bool
+     */
+    private function isMarkedAsGraphqlOrder(array $additionalInfo): bool
+    {
+        return !empty($additionalInfo[ReturnUrl::GRAPHQL_ORDER_KEY])
+            || isset($additionalInfo[ReturnUrl::PAYMENT_KEY])
+            || isset($additionalInfo[ReturnUrl::LEGACY_PAYMENT_KEY])
+            || ($additionalInfo['buckaroo_payment_from'] ?? null) === 'graphQl';
     }
 
     /**

@@ -102,16 +102,19 @@ query {
 > [!IMPORTANT]
 > **Upgrading from 1.1.x:** `buckarooPaymentTransactionStatus` now takes the `payment_token` from `placeOrder` instead of the transaction id; method fields moved from `payment_method.buckaroo_additional.<method code>` to `payment_method.<method code>`, fields that plugin 2.x does not use were removed, and the retired methods Emandate, iDEAL Processing, Klarna (klarnain), Knaken and Payconiq are gone.
 
-Placing an order takes three steps, which can be combined into one mutation:
+Placing an order takes two steps, which can be combined into one request:
 
 1. Set the payment method on the cart with the standard `setPaymentMethodOnCart`. Methods that need extra fields take them in the `PaymentMethodInput` field named after the method code, for example `buckaroo_magento2_sepadirectdebit: { ... }`. Methods without extra fields (iDEAL | Wero, PayPal, Bancontact, Klarna, …) only need the `code`.
-2. Set the return URL with `setBuckarooReturnUrl`, so the payment engine knows where to send the customer after the payment completes, is cancelled or fails.
-3. Call the standard `placeOrder`, which returns the redirect URL.
+2. Call the standard `placeOrder` with `buckaroo_return_url`: where the customer is sent after the payment completes, is cancelled or fails. It returns the redirect URL and a `payment_token`.
+
+Buckaroo first returns the customer to Magento, which checks the Buckaroo signature and updates the order; Magento then sends the customer on to your return URL with a normal GET. The URL can use two placeholders: `{{order_number}}` and `{{payment_token}}`, for example `https://shop.example.com/checkout/result?order={{order_number}}&token={{payment_token}}`. On that page, call `buckarooPaymentTransactionStatus` with the token to show the result.
+
+Return URLs must be http(s) on the store's own host or on a host listed under **Stores → Configuration → Sales → Buckaroo → GraphQL Configuration → Allowed Return Hosts**. A default URL can be set there too (**Headless Return URL**); it is used when `placeOrder` does not send one. `setBuckarooReturnUrl` still works but is deprecated.
 
 ```graphql
 mutation doBuckarooPayment(
   $cartId: String!
-  $returnUrl: String!
+  $returnUrl: String
   $methodCode: String!
 ) {
   setPaymentMethodOnCart(
@@ -131,10 +134,7 @@ mutation doBuckarooPayment(
       }
     }
   }
-  setBuckarooReturnUrl(input: { return_url: $returnUrl, cart_id: $cartId }) {
-    success
-  }
-  placeOrder(input: { cart_id: $cartId }) {
+  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {
     errors {
       code
       message
@@ -168,7 +168,7 @@ A refused payment comes back in `placeOrder.errors`. Store the returned `payment
 SEPA Direct Debit needs the mandate details passed as additional fields:
 
 ```graphql
-mutation doSepaPayment($cartId: String!, $returnUrl: String!) {
+mutation doSepaPayment($cartId: String!, $returnUrl: String) {
   setPaymentMethodOnCart(
     input: {
       cart_id: $cartId
@@ -188,10 +188,7 @@ mutation doSepaPayment($cartId: String!, $returnUrl: String!) {
       }
     }
   }
-  setBuckarooReturnUrl(input: { return_url: $returnUrl, cart_id: $cartId }) {
-    success
-  }
-  placeOrder(input: { cart_id: $cartId }) {
+  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {
     errors {
       message
     }

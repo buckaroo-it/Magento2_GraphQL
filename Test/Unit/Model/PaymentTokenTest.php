@@ -34,11 +34,11 @@ class PaymentTokenTest extends TestCase
     public function testIssuesA64CharacterTokenAndStoresOnlyItsHash(): void
     {
         $connection = $this->createMock(AdapterInterface::class);
-        $connection->expects($this->once())->method('insertOnDuplicate')
+        $connection->expects($this->once())->method('insert')
             ->with('buckaroo_graphql_payment_token', $this->callback(function ($row) use (&$stored) {
                 $stored = $row;
                 return $row['order_id'] === 42 && strlen($row['token_hash']) === 64;
-            }), ['token_hash']);
+            }));
 
         $service = new PaymentToken($this->resource($connection));
         $token = $service->issue(42);

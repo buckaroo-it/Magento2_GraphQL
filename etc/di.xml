@@ -36,4 +36,7 @@
             <argument name="client" xsi:type="object">TransactionVerify</argument>
         </arguments>
     </type>
+    <type name="Buckaroo\Magento2\Controller\Redirect\Process">
+        <plugin name="buckaroo_graphql_return_to_headless" type="Buckaroo\Magento2Graphql\Plugin\Redirect\ReturnToHeadless" />
+    </type>
 </config>
