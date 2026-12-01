@@ -58,6 +58,14 @@
                     <comment>Hosts a GraphQL return URL may point to, comma or newline separated, e.g. shop.example.com. The store's own host is always allowed. Other return URLs are refused.</comment>
                     <config_path>buckaroo_magento2_graphql/configuration/allowed_return_hosts</config_path>
                 </field>
+
+                <field id="session_cookie_samesite_none" translate="label comment tooltip" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Session Cookie SameSite=None</label>
+                    <comment>Only for front ends on another domain that keep the Magento session cookie between GraphQL requests. Leave off when the front end uses a customer token or a cart id.</comment>
+                    <tooltip>When enabled, the session cookie set by GraphQL requests is sent with SameSite=None and Secure, so browsers send it from another domain.</tooltip>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <config_path>buckaroo_magento2_graphql/configuration/session_cookie_samesite_none</config_path>
+                </field>
             </group>
         </section>
     </system>

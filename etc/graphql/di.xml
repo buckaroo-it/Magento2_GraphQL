@@ -70,4 +70,9 @@
     <type name="Magento\QuoteGraphQl\Model\Resolver\PlaceOrder">
         <plugin name="buckaroo_graphql_set_return_url" type="Buckaroo\Magento2Graphql\Plugin\PlaceOrder\SetReturnUrl" />
     </type>
+    <type name="Buckaroo\Magento2Graphql\Resolver\Cart\ProcessTransactionOutput">
+        <arguments>
+            <argument name="processResponse" xsi:type="object">Buckaroo\Magento2Graphql\Model\Transaction\ProcessResponse</argument>
+        </arguments>
+    </type>
 </config>

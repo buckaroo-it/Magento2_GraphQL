@@ -81,8 +81,13 @@ input BuckarooPaymentTransactionInput {
 }
 
 type BuckarooPaymentTransactionOutput {
-  payment_status: String!,
-  status_code: Int!
+  payment_status: String! @doc(description: "success, failed or processing")
+  status_code: Int! @doc(description: "The Buckaroo status code")
+  order_number: String @doc(description: "The order number, when the payment succeeded")
+  cart_id: String @doc(description: "The masked id of the cart given back to the shopper after a failed or cancelled payment. Works without a session; use it with the customer token for customer carts")
+  redirect_to_success_page: Boolean! @doc(description: "True when the payment succeeded and the front end can show its success page")
+  redirect_to_cart: Boolean! @doc(description: "True when the payment failed or was cancelled and the shopper should go back to the cart")
+  awaiting_confirmation: Boolean! @doc(description: "True when Buckaroo has not confirmed the outcome yet; ask again later")
 }
 
 # Overrides

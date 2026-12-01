@@ -100,7 +100,7 @@ query {
 ### Placing an order
 
 > [!IMPORTANT]
-> **Upgrading from 1.1.x:** `buckarooPaymentTransactionStatus` now takes the `payment_token` from `placeOrder` instead of the transaction id; method fields moved from `payment_method.buckaroo_additional.<method code>` to `payment_method.<method code>`, fields that plugin 2.x does not use were removed, and the retired methods Emandate, iDEAL Processing, Klarna (klarnain), Knaken and Payconiq are gone.
+> **Upgrading from 1.1.x:** `buckarooPaymentTransactionStatus` now takes the `payment_token` from `placeOrder` instead of the transaction id; method fields moved from `payment_method.buckaroo_additional.<method code>` to `payment_method.<method code>`, fields that plugin 2.x does not use were removed, and the retired methods Emandate, iDEAL Processing, Klarna (klarnain), Knaken and Payconiq are gone. The session cookie is no longer sent with SameSite=None unless you turn on **Session Cookie SameSite=None** (see [Front ends without a Magento session](#front-ends-without-a-magento-session)).
 
 Placing an order takes two steps, which can be combined into one request:
 
@@ -214,9 +214,26 @@ mutation {
   buckarooPaymentTransactionStatus(input: { payment_token: "<payment_token from placeOrder>" }) {
     payment_status
     status_code
+    order_number
+    cart_id
+    redirect_to_success_page
+    redirect_to_cart
+    awaiting_confirmation
   }
 }
 ```
+
+| Field | Meaning |
+| --- | --- |
+| `redirect_to_success_page` | The payment succeeded. `order_number` holds the order number. |
+| `redirect_to_cart` | The payment failed or was cancelled. The order is cancelled and `cart_id` holds the masked id of the shopper's cart, active again, so the shopper can pay with another method. |
+| `awaiting_confirmation` | The outcome is not final yet: Buckaroo has not confirmed it (for example a bank transfer), or the payment failed but the order stays open because it was paid or is being processed meanwhile. Ask again later; the push updates the order. |
+
+`cart_id` is null when the cart cannot be given back: it was already placed again, or the customer already put items in another cart (use `customerCart` then). Use `cart_id` with the customer token for customer orders.
+
+#### Front ends without a Magento session
+
+The module does not need the Magento session cookie: a front end that sends a customer token, or only a masked cart id for guests, can place the order, read the status and continue with the returned `cart_id`. Only front ends on another domain that keep the Magento session cookie between requests need **Session Cookie SameSite=None** (Stores > Configuration > Sales > Payment Methods > Buckaroo > GraphQL Configuration). It is off by default; in 1.x the cookie was always changed.
 
 For dynamic values, use variables instead:
 

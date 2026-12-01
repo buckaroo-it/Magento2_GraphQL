@@ -39,11 +39,13 @@ use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Buckaroo\Magento2Graphql\Model\PaymentToken;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Buckaroo\Magento2\Model\Service\Order as OrderService;
+use Buckaroo\Magento2Graphql\Model\CartRestorer;
 
 /**
  * Order output class
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ * @SuppressWarnings(PHPMD.ExcessiveParameterList)
  */
 class ProcessTransactionOutput implements ResolverInterface
 {
@@ -94,6 +96,11 @@ class ProcessTransactionOutput implements ResolverInterface
     protected $encryptor;
 
     /**
+     * @var CartRestorer
+     */
+    private CartRestorer $cartRestorer;
+
+    /**
      * @param ProcessResponse $processResponse
      * @param TransactionStatusResponseInterfaceFactory $transactionResponseInterfaceFactory
      * @param Json $client
@@ -103,6 +110,7 @@ class ProcessTransactionOutput implements ResolverInterface
      * @param OrderRepositoryInterface $orderRepository
      * @param OrderService $orderService
      * @param Encryptor $encryptor
+     * @param CartRestorer $cartRestorer
      */
     public function __construct(
         ProcessResponse $processResponse,
@@ -113,7 +121,8 @@ class ProcessTransactionOutput implements ResolverInterface
         PaymentToken $paymentToken,
         OrderRepositoryInterface $orderRepository,
         OrderService $orderService,
-        Encryptor $encryptor
+        Encryptor $encryptor,
+        CartRestorer $cartRestorer
     ) {
         $this->logger = $logger;
         $this->processResponse = $processResponse;
@@ -124,6 +133,7 @@ class ProcessTransactionOutput implements ResolverInterface
         $this->orderRepository = $orderRepository;
         $this->orderService = $orderService;
         $this->encryptor = $encryptor;
+        $this->cartRestorer = $cartRestorer;
     }
 
     /**
@@ -142,12 +152,22 @@ class ProcessTransactionOutput implements ResolverInterface
 
             $response = $this->doRequest($transactionKey, $order);
             $result = $this->processResponse->process($response, $order);
-
-            if (($result['payment_status'] ?? null) === 'failed') {
-                $this->cancelOrder($order, (int)$response->getStatusCode());
+            if (!is_array($result)) {
+                return $result;
             }
 
-            return $result;
+            $status = $result['payment_status'] ?? null;
+            // An order the plugin keeps open (paid meanwhile, outcome not confirmed) is not sent back to the cart
+            $cancelled = $status === 'failed' && $this->cancelOrder($order, (int)$response->getStatusCode());
+            $cartId = $cancelled ? $this->cartRestorer->restore($order) : null;
+
+            return $result + [
+                'order_number'             => $status === 'success' ? (string)$order->getIncrementId() : null,
+                'cart_id'                  => $cartId,
+                'redirect_to_success_page' => $status === 'success',
+                'redirect_to_cart'         => $cancelled,
+                'awaiting_confirmation'    => $status === 'processing' || ($status === 'failed' && !$cancelled),
+            ];
         } catch (GraphQlInputException $e) {
             $this->logger->addDebug((string)$e);
             throw $e;
@@ -192,12 +212,12 @@ class ProcessTransactionOutput implements ResolverInterface
      *
      * @param Order $order
      * @param int $statusCode
-     * @return void
+     * @return bool false when the order must stay open, so its cart is not given back
      */
-    private function cancelOrder(Order $order, int $statusCode): void
+    private function cancelOrder(Order $order, int $statusCode): bool
     {
         try {
-            $this->orderService->cancel($order, $statusCode);
+            return $this->orderService->cancel($order, $statusCode);
         } catch (\Throwable $th) {
             // The status itself is still reported; the push or the cancel cron can cancel the order later
             $this->logger->addError(sprintf(
@@ -206,6 +226,7 @@ class ProcessTransactionOutput implements ResolverInterface
                 $order->getIncrementId(),
                 $th->getMessage()
             ));
+            return false;
         }
     }
 
