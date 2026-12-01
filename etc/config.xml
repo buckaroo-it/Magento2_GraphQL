@@ -25,6 +25,8 @@
             <configuration>
                 <override_enabled>0</override_enabled>
                 <static_push_url></static_push_url>
+                <return_url></return_url>
+                <allowed_return_hosts></allowed_return_hosts>
             </configuration>
         </buckaroo_magento2_graphql>
     </default>

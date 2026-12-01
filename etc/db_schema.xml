@@ -27,9 +27,9 @@
         <constraint xsi:type="unique" referenceId="BUCKAROO_GRAPHQL_PAYMENT_TOKEN_TOKEN_HASH">
             <column name="token_hash"/>
         </constraint>
-        <constraint xsi:type="unique" referenceId="BUCKAROO_GRAPHQL_PAYMENT_TOKEN_ORDER_ID">
+        <index referenceId="BUCKAROO_GRAPHQL_PAYMENT_TOKEN_ORDER_ID" indexType="btree">
             <column name="order_id"/>
-        </constraint>
+        </index>
         <constraint xsi:type="foreign" referenceId="BUCKAROO_GRAPHQL_PAYMENT_TOKEN_ORDER_ID_SALES_ORDER_ENTITY_ID"
                     table="buckaroo_graphql_payment_token" column="order_id"
                     referenceTable="sales_order" referenceColumn="entity_id" onDelete="CASCADE"/>

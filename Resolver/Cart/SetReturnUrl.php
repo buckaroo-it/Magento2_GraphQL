@@ -28,11 +28,13 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Buckaroo\Magento2Graphql\Resolver\AbstractCartResolver;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Buckaroo\Magento2Graphql\Helper\GraphqlDetector;
+use Buckaroo\Magento2Graphql\Model\ReturnUrl;
+use Magento\Quote\Api\CartRepositoryInterface;
 
 class SetReturnUrl extends AbstractCartResolver
 {
 
-    public const ADDITIONAL_RETURN_URL = 'buckaroo_return_url';
+    public const ADDITIONAL_RETURN_URL = ReturnUrl::PAYMENT_KEY;
     /**
      * @var GetCartForUser
      */
@@ -48,16 +50,48 @@ class SetReturnUrl extends AbstractCartResolver
      */
     private $graphqlDetector;
 
+    /**
+     * @var ReturnUrl
+     */
+    private ReturnUrl $returnUrl;
+
+    /**
+     * @var CartRepositoryInterface
+     */
+    private CartRepositoryInterface $cartRepository;
+
+    /**
+     * @param GetCartForUser $getCartForUser
+     * @param Log $logger
+     * @param GraphqlDetector $graphqlDetector
+     * @param ReturnUrl $returnUrl
+     * @param CartRepositoryInterface $cartRepository
+     */
     public function __construct(
         GetCartForUser $getCartForUser,
         Log $logger,
-        GraphqlDetector $graphqlDetector
+        GraphqlDetector $graphqlDetector,
+        ReturnUrl $returnUrl,
+        CartRepositoryInterface $cartRepository
     ) {
         parent::__construct($getCartForUser);
         $this->logger = $logger;
         $this->graphqlDetector = $graphqlDetector;
+        $this->returnUrl = $returnUrl;
+        $this->cartRepository = $cartRepository;
     }
 
+    /**
+     * Store the return URL on the cart payment (deprecated; send buckaroo_return_url with placeOrder)
+     *
+     * @param Field $field
+     * @param mixed $context
+     * @param ResolveInfo $info
+     * @param array|null $value
+     * @param array|null $args
+     * @return array
+     * @throws GraphQlInputException
+     */
     public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         // Mark this as a GraphQL context for push URL detection
@@ -73,18 +107,14 @@ class SetReturnUrl extends AbstractCartResolver
 
         $returnUrl = $args['input']['return_url'];
         $cartId = $args['input']['cart_id'];
-        if (
-            filter_var($returnUrl, FILTER_VALIDATE_URL) === false ||
-            !in_array(parse_url($returnUrl, PHP_URL_SCHEME), ['http', 'https'])
-        ) {
-            throw new GraphQlInputException(
-                __('A valid "return_url" is required ')
-            );
-        }
+        $storeId = (int)$context->getExtensionAttributes()->getStore()->getId();
+        $this->returnUrl->assertAllowed($returnUrl, $storeId);
 
         try {
             $quote = $this->getQuote($cartId, $context);
-            $quote->getPayment()->setAdditionalInformation(self::ADDITIONAL_RETURN_URL, "{$returnUrl}/{$cartId}");
+            // Kept for front ends built on 1.x: the masked cart id is appended to the URL
+            $quote->getPayment()->setAdditionalInformation(self::ADDITIONAL_RETURN_URL, rtrim($returnUrl, '/') . '/' . $cartId);
+            $this->cartRepository->save($quote);
         } catch (\Throwable $th) {
             $this->logger->addDebug((string)$th);
             throw new GraphQlInputException(

@@ -45,6 +45,19 @@
                         <field id="override_enabled">1</field>
                     </depends>
                 </field>
+
+                <field id="return_url" translate="label comment tooltip" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Headless Return URL</label>
+                    <comment><![CDATA[Where the shopper is sent after a GraphQL payment, once Magento has processed the Buckaroo return. Used when placeOrder does not send buckaroo_return_url. Placeholders: {{order_number}}, {{payment_token}}. Example: https://shop.example.com/checkout/result?order={{order_number}}&token={{payment_token}}]]></comment>
+                    <tooltip>The front end calls buckarooPaymentTransactionStatus with the payment token to show the result. Leave empty to use the normal Magento success and failure pages.</tooltip>
+                    <config_path>buckaroo_magento2_graphql/configuration/return_url</config_path>
+                </field>
+
+                <field id="allowed_return_hosts" translate="label comment" type="textarea" sortOrder="25" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Allowed Return Hosts</label>
+                    <comment>Hosts a GraphQL return URL may point to, comma or newline separated, e.g. shop.example.com. The store's own host is always allowed. Other return URLs are refused.</comment>
+                    <config_path>buckaroo_magento2_graphql/configuration/allowed_return_hosts</config_path>
+                </field>
             </group>
         </section>
     </system>

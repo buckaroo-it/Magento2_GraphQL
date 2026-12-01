@@ -28,9 +28,9 @@ use Magento\Framework\App\ResourceConnection;
 /**
  * Payment token that ties buckarooPaymentTransactionStatus to the order it was issued for.
  *
- * placeOrder returns the token once to the front end that placed the order; only its SHA-256 is
- * stored, so the table alone does not give access to any order. One token per order: issuing again
- * replaces the previous one.
+ * placeOrder returns a token to the front end that placed the order, and the headless return URL
+ * carries a fresh one; only their SHA-256 is stored, so the table alone does not give access to any
+ * order. Every token issued for an order stays valid.
  */
 class PaymentToken
 {
@@ -43,7 +43,7 @@ class PaymentToken
     private ResourceConnection $resource;
 
     /**
-     * Tokens issued in this request, per order id, so order and orderV2 return the same one
+     * Tokens issued in this request, per order id, so order and orderV2 (and the return URL) share one
      *
      * @var array<int, string>
      */
@@ -70,10 +70,9 @@ class PaymentToken
         }
 
         $token = bin2hex(random_bytes(32));
-        $this->resource->getConnection('sales')->insertOnDuplicate(
+        $this->resource->getConnection('sales')->insert(
             $this->resource->getTableName(self::TABLE, 'sales'),
-            ['order_id' => $orderId, 'token_hash' => hash('sha256', $token)],
-            ['token_hash']
+            ['order_id' => $orderId, 'token_hash' => hash('sha256', $token)]
         );
 
         return $this->issued[$orderId] = $token;
