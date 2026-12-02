@@ -21,12 +21,12 @@
 
 namespace Buckaroo\Magento2Graphql\Resolver\Cart;
 
-use Buckaroo\Magento2\Logging\Log;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Buckaroo\Magento2Graphql\Resolver\AbstractCartResolver;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Buckaroo\Magento2Graphql\Helper\GraphqlDetector;
 use Buckaroo\Magento2Graphql\Model\ReturnUrl;
 use Magento\Quote\Api\CartRepositoryInterface;
@@ -39,11 +39,6 @@ class SetReturnUrl extends AbstractCartResolver
      * @var GetCartForUser
      */
     protected $getCartForUser;
-
-    /**
-     * @var Log
-     */
-    private $logger;
 
     /**
      * @var GraphqlDetector
@@ -62,20 +57,19 @@ class SetReturnUrl extends AbstractCartResolver
 
     /**
      * @param GetCartForUser $getCartForUser
-     * @param Log $logger
      * @param GraphqlDetector $graphqlDetector
      * @param ReturnUrl $returnUrl
      * @param CartRepositoryInterface $cartRepository
+     * @param ErrorMapper $errorMapper
      */
     public function __construct(
         GetCartForUser $getCartForUser,
-        Log $logger,
         GraphqlDetector $graphqlDetector,
         ReturnUrl $returnUrl,
-        CartRepositoryInterface $cartRepository
+        CartRepositoryInterface $cartRepository,
+        ErrorMapper $errorMapper
     ) {
-        parent::__construct($getCartForUser);
-        $this->logger = $logger;
+        parent::__construct($getCartForUser, $errorMapper);
         $this->graphqlDetector = $graphqlDetector;
         $this->returnUrl = $returnUrl;
         $this->cartRepository = $cartRepository;
@@ -90,7 +84,7 @@ class SetReturnUrl extends AbstractCartResolver
      * @param array|null $value
      * @param array|null $args
      * @return array
-     * @throws GraphQlInputException
+     * @throws \Magento\Framework\Exception\LocalizedException
      */
     public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
@@ -100,7 +94,8 @@ class SetReturnUrl extends AbstractCartResolver
         parent::resolve($field, $context, $info, $value, $args);
 
         if (empty($args['input']['return_url'])) {
-            throw new GraphQlInputException(
+            throw $this->errorMapper->create(
+                ErrorCode::VALIDATION,
                 __('Required parameter "return_url" is missing')
             );
         }
@@ -118,10 +113,7 @@ class SetReturnUrl extends AbstractCartResolver
             );
             $this->cartRepository->save($quote);
         } catch (\Throwable $th) {
-            $this->logger->addDebug((string)$th);
-            throw new GraphQlInputException(
-                __('Unknown buckaroo error occurred')
-            );
+            throw $this->errorMapper->fromThrowable($th, __METHOD__);
         }
 
         return [
