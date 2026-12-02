@@ -24,9 +24,10 @@ declare(strict_types=1);
 namespace Buckaroo\Magento2Graphql\Resolver;
 
 use Buckaroo\Magento2\Model\PartialPayment\Instrument\GiftcardFactory;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 use Buckaroo\Magento2Graphql\Model\PartialPayment\Applier;
 use Magento\Framework\GraphQl\Config\Element\Field;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 
@@ -49,13 +50,15 @@ class GiftcardTransactionResolver extends AbstractCartResolver
      * @param GetCartForUser $getCartForUser
      * @param GiftcardFactory $giftcardFactory
      * @param Applier $applier
+     * @param ErrorMapper $errorMapper
      */
     public function __construct(
         GetCartForUser $getCartForUser,
         GiftcardFactory $giftcardFactory,
-        Applier $applier
+        Applier $applier,
+        ErrorMapper $errorMapper
     ) {
-        parent::__construct($getCartForUser);
+        parent::__construct($getCartForUser, $errorMapper);
         $this->giftcardFactory = $giftcardFactory;
         $this->applier = $applier;
     }
@@ -69,7 +72,7 @@ class GiftcardTransactionResolver extends AbstractCartResolver
 
         foreach (['card_number', 'card_pin', 'giftcard_id', 'cart_id'] as $name) {
             if (!$this->argumentExists($args, $name)) {
-                throw new GraphQlInputException(__('Parameter `%1` is required', $name));
+                throw $this->errorMapper->create(ErrorCode::VALIDATION, __('Parameter `%1` is required', $name));
             }
         }
 

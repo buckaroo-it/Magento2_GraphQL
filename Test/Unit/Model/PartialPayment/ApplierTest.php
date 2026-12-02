@@ -31,6 +31,10 @@ use Buckaroo\Magento2\Model\PartialPayment\Instrument\InstrumentInterface;
 use Buckaroo\Magento2\Model\PartialPayment\PartialPaymentMethods;
 use Buckaroo\Magento2\Model\PartialPayment\PartialPaymentRejectedException;
 use Buckaroo\Magento2\Model\PartialPayment\PartialPaymentUnavailableException;
+use Buckaroo\Exceptions\AuthenticationException;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
+use Buckaroo\Magento2Graphql\Model\Error\InputException;
 use Buckaroo\Magento2Graphql\Model\PartialPayment\Applier;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Quote\Model\Quote;
@@ -90,6 +94,53 @@ class ApplierTest extends TestCase
         })->apply($this->createMock(Quote::class), $this->createMock(InstrumentInterface::class));
     }
 
+    /**
+     * @dataProvider rejectionCodes
+     */
+    public function testGivesEachRefusalItsCode(\Throwable $refusal, string $code): void
+    {
+        try {
+            $this->applier(function () use ($refusal) {
+                throw $refusal;
+            })->apply($this->createMock(Quote::class), $this->createMock(InstrumentInterface::class));
+            $this->fail('No error');
+        } catch (InputException $e) {
+            $this->assertSame($code, $e->getErrorCode());
+            $this->assertSame($code, $e->getExtensions()['code']);
+        }
+    }
+
+    public static function rejectionCodes(): array
+    {
+        return [
+            'declined' => [self::rejected('No voucher found for given voucher code.'), ErrorCode::PAYMENT_REJECTED],
+            'too many attempts' => [
+                self::rejected('Too many attempts. Please try again later.'),
+                ErrorCode::PAYMENT_REJECTED,
+            ],
+            'method off' => [self::rejected('This payment method is not available.'), ErrorCode::METHOD_UNAVAILABLE],
+            'cart inactive' => [self::rejected("The cart isn't active."), ErrorCode::VALIDATION],
+            'unreachable' => [
+                new PartialPaymentUnavailableException(__('The payment service could not be reached.')),
+                ErrorCode::UNKNOWN,
+            ],
+            'unexpected' => [new \RuntimeException('internal'), ErrorCode::UNKNOWN],
+            'credentials refused' => [
+                new PartialPaymentUnavailableException(
+                    __('The payment service could not be reached. Please try again in a moment.'),
+                    new \RuntimeException('wrapped', 0, new AuthenticationException('401'))
+                ),
+                ErrorCode::CONFIGURATION,
+            ],
+            'credentials refused, not wrapped' => [new AuthenticationException('401'), ErrorCode::CONFIGURATION],
+        ];
+    }
+
+    private static function rejected(string $message): PartialPaymentRejectedException
+    {
+        return new PartialPaymentRejectedException(__($message));
+    }
+
     private function applier(callable $outcome): Applier
     {
         $service = $this->createMock(ApplyService::class);
@@ -97,6 +148,11 @@ class ApplierTest extends TestCase
         $methods = $this->createMock(PartialPaymentMethods::class);
         $methods->method('getLabel')->willReturnMap([['buckaroovoucher', 'Voucher']]);
 
-        return new Applier($service, $methods, $this->createMock(Log::class));
+        return new Applier(
+            $service,
+            $methods,
+            $this->createMock(Log::class),
+            new ErrorMapper($this->createMock(Log::class))
+        );
     }
 }

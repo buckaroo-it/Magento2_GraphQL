@@ -21,12 +21,12 @@
 
 namespace Buckaroo\Magento2Graphql\Resolver;
 
-use Buckaroo\Magento2\Logging\Log;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 use Buckaroo\Transaction\Response\TransactionResponse;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Payment\Gateway\Http\ClientInterface;
 use Magento\Payment\Gateway\Http\TransferFactoryInterface;
 use Magento\Payment\Gateway\Request\BuilderInterface;
@@ -56,26 +56,26 @@ class IdinOutputResolver implements ResolverInterface
     private ClientInterface $client;
 
     /**
-     * @var Log
+     * @var ErrorMapper
      */
-    private Log $logger;
+    private ErrorMapper $errorMapper;
 
     /**
      * @param BuilderInterface $requestDataBuilder
      * @param TransferFactoryInterface $transferFactory
      * @param ClientInterface $client
-     * @param Log $logger
+     * @param ErrorMapper $errorMapper
      */
     public function __construct(
         BuilderInterface $requestDataBuilder,
         TransferFactoryInterface $transferFactory,
         ClientInterface $client,
-        Log $logger
+        ErrorMapper $errorMapper
     ) {
         $this->requestDataBuilder = $requestDataBuilder;
         $this->transferFactory = $transferFactory;
         $this->client = $client;
-        $this->logger = $logger;
+        $this->errorMapper = $errorMapper;
     }
 
     /**
@@ -84,18 +84,13 @@ class IdinOutputResolver implements ResolverInterface
     public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         if (empty($args['input']['issuer'])) {
-            throw new GraphQlInputException(
-                __('A idin issuer is required')
-            );
+            throw $this->errorMapper->create(ErrorCode::VALIDATION, __('Parameter `%1` is required', 'issuer'));
         }
 
         try {
             $response = $this->sendIdinRequest((string)$args['input']['issuer']);
         } catch (\Throwable $th) {
-            $this->logger->addDebug((string)$th);
-            throw new GraphQlInputException(
-                __('Unknown buckaroo error occurred')
-            );
+            throw $this->errorMapper->fromThrowable($th, __METHOD__);
         }
 
         $requiredAction = $response !== null ? $response->get('RequiredAction') : null;
@@ -103,9 +98,7 @@ class IdinOutputResolver implements ResolverInterface
             return ['redirect' => (string)$requiredAction['RedirectURL']];
         }
 
-        throw new GraphQlInputException(
-            __('Unfortunately iDIN not verified!')
-        );
+        throw $this->errorMapper->create(ErrorCode::UNKNOWN, __('Unfortunately iDIN not verified!'));
     }
 
     /**

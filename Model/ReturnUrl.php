@@ -25,7 +25,8 @@ namespace Buckaroo\Magento2Graphql\Model;
 
 use Laminas\Uri\UriFactory;
 use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\InputException;
 use Magento\Sales\Model\Order;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -85,7 +86,7 @@ class ReturnUrl
      * @param mixed $url
      * @param int $storeId
      * @return string|null
-     * @throws GraphQlInputException
+     * @throws InputException
      */
     public function resolve($url, int $storeId): ?string
     {
@@ -110,14 +111,14 @@ class ReturnUrl
      * @param mixed $url
      * @param int $storeId
      * @return void
-     * @throws GraphQlInputException
+     * @throws InputException
      */
     public function assertAllowed($url, int $storeId): void
     {
         if (!$this->isAllowed($url, $storeId)) {
-            throw new GraphQlInputException(__(
+            throw new InputException(__(
                 'The return URL must be an http(s) URL on a host that is allowed in the Buckaroo GraphQL configuration.'
-            ));
+            ), ErrorCode::VALIDATION);
         }
     }
 
@@ -184,7 +185,8 @@ class ReturnUrl
         ))) ?: [];
 
         try {
-            $hosts[] = strtolower((string)UriFactory::factory($this->storeManager->getStore($storeId)->getBaseUrl())->getHost());
+            $baseUrl = $this->storeManager->getStore($storeId)->getBaseUrl();
+            $hosts[] = strtolower((string)UriFactory::factory($baseUrl)->getHost());
         } catch (\Throwable $e) {
             // An unknown store only has the configured hosts
             unset($e);

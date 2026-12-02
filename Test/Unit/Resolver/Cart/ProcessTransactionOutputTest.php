@@ -31,11 +31,16 @@ use Buckaroo\Magento2\Gateway\Http\Client\Json;
 use Buckaroo\Magento2\Logging\Log;
 use Buckaroo\Magento2\Model\ConfigProvider\Account;
 use Buckaroo\Magento2\Model\Transaction\Status\ProcessResponse;
+use Buckaroo\Magento2Graphql\Model\CartRestorer;
+use Buckaroo\Magento2Graphql\Model\Error\BuckarooErrorInterface;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 use Buckaroo\Magento2Graphql\Model\PaymentToken;
 use Buckaroo\Magento2Graphql\Resolver\Cart\ProcessTransactionOutput;
 use Magento\Framework\Encryption\Encryptor;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
+use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Magento\GraphQl\Model\Query\ContextInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\Sales\Api\OrderRepositoryInterface;
@@ -71,9 +76,91 @@ class ProcessTransactionOutputTest extends TestCase
         $orderService = $this->createMock(OrderService::class);
         $orderService->expects($this->once())->method('cancel')->with($order, 490)->willReturn(true);
 
-        $result = $this->resolveStatus($order, 490, ['payment_status' => 'failed', 'status_code' => 490], $orderService);
+        $result = $this->resolveStatus(
+            $order,
+            490,
+            ['payment_status' => 'failed', 'status_code' => 490],
+            $orderService
+        );
 
         $this->assertSame('failed', $result['payment_status']);
+    }
+
+    public function testAFailedStatusGivesTheCartBack(): void
+    {
+        $order = $this->payableOrder();
+        $orderService = $this->createMock(OrderService::class);
+        $orderService->method('cancel')->willReturn(true);
+        $cartRestorer = $this->createMock(CartRestorer::class);
+        $cartRestorer->expects($this->once())->method('restore')->with($order)->willReturn('MASKED');
+
+        $result = $this->resolveStatus(
+            $order,
+            890,
+            ['payment_status' => 'failed', 'status_code' => 890],
+            $orderService,
+            $cartRestorer
+        );
+
+        $this->assertSame('MASKED', $result['cart_id']);
+        $this->assertTrue($result['redirect_to_cart']);
+        $this->assertFalse($result['redirect_to_success_page']);
+        $this->assertFalse($result['awaiting_confirmation']);
+        $this->assertNull($result['order_number']);
+    }
+
+    public function testTheCartStaysClosedWhenTheOrderIsNotCancelled(): void
+    {
+        $orderService = $this->createMock(OrderService::class);
+        $orderService->method('cancel')->willReturn(false);
+        $cartRestorer = $this->createMock(CartRestorer::class);
+        $cartRestorer->expects($this->never())->method('restore');
+
+        $result = $this->resolveStatus(
+            $this->payableOrder(),
+            490,
+            ['payment_status' => 'failed', 'status_code' => 490],
+            $orderService,
+            $cartRestorer
+        );
+
+        $this->assertNull($result['cart_id']);
+        $this->assertFalse($result['redirect_to_cart']);
+        $this->assertTrue($result['awaiting_confirmation']);
+    }
+
+    public function testASuccessfulStatusReturnsTheOrderNumber(): void
+    {
+        $order = $this->payableOrder();
+        $order->method('getIncrementId')->willReturn('300000789');
+        $cartRestorer = $this->createMock(CartRestorer::class);
+        $cartRestorer->expects($this->never())->method('restore');
+
+        $result = $this->resolveStatus(
+            $order,
+            190,
+            ['payment_status' => 'success', 'status_code' => 190],
+            $this->createMock(OrderService::class),
+            $cartRestorer
+        );
+
+        $this->assertSame('300000789', $result['order_number']);
+        $this->assertTrue($result['redirect_to_success_page']);
+        $this->assertNull($result['cart_id']);
+    }
+
+    public function testAPendingStatusAsksToWait(): void
+    {
+        $result = $this->resolveStatus(
+            $this->payableOrder(),
+            791,
+            ['payment_status' => 'processing', 'status_code' => 791],
+            $this->createMock(OrderService::class)
+        );
+
+        $this->assertTrue($result['awaiting_confirmation']);
+        $this->assertFalse($result['redirect_to_cart']);
+        $this->assertNull($result['order_number']);
     }
 
     public function testASuccessfulStatusDoesNotCancel(): void
@@ -81,7 +168,12 @@ class ProcessTransactionOutputTest extends TestCase
         $orderService = $this->createMock(OrderService::class);
         $orderService->expects($this->never())->method('cancel');
 
-        $this->resolveStatus($this->payableOrder(), 190, ['payment_status' => 'success', 'status_code' => 190], $orderService);
+        $this->resolveStatus(
+            $this->payableOrder(),
+            190,
+            ['payment_status' => 'success', 'status_code' => 190],
+            $orderService
+        );
     }
 
     public function testACancelErrorStillReportsTheStatus(): void
@@ -99,6 +191,60 @@ class ProcessTransactionOutputTest extends TestCase
         $this->assertSame('failed', $result['payment_status']);
     }
 
+    public function testMissingCredentialsGiveAConfigurationError(): void
+    {
+        $account = $this->createMock(Account::class);
+        $account->method('getSecretKey')->willReturn('');
+        $account->method('getMerchantKey')->willReturn('');
+
+        try {
+            $this->resolveStatus(
+                $this->payableOrder(),
+                190,
+                ['payment_status' => 'success', 'status_code' => 190],
+                $this->createMock(OrderService::class),
+                null,
+                $account
+            );
+            $this->fail('No error');
+        } catch (GraphQlInputException $e) {
+            $this->assertInstanceOf(BuckarooErrorInterface::class, $e);
+            $this->assertSame(ErrorCode::CONFIGURATION, $e->getErrorCode());
+            $this->assertSame(ErrorCode::CONFIGURATION, $e->getExtensions()['code']);
+        }
+    }
+
+    public function testUnexpectedErrorsAreHidden(): void
+    {
+        $orderService = $this->createMock(OrderService::class);
+        $orderService->method('cancel')->willReturn(true);
+        $cartRestorer = $this->createMock(CartRestorer::class);
+        $cartRestorer->method('restore')->willThrowException(new \RuntimeException('SQLSTATE secret detail'));
+
+        try {
+            $this->resolveStatus(
+                $this->payableOrder(),
+                490,
+                ['payment_status' => 'failed', 'status_code' => 490],
+                $orderService,
+                $cartRestorer
+            );
+            $this->fail('No error');
+        } catch (GraphQlInputException $e) {
+            $this->assertSame(ErrorCode::UNKNOWN, $e->getErrorCode());
+            $this->assertStringNotContainsString('SQLSTATE', $e->getMessage());
+        }
+    }
+
+    private function keyedAccount(): Account
+    {
+        $account = $this->createMock(Account::class);
+        $account->method('getSecretKey')->willReturn('secret');
+        $account->method('getMerchantKey')->willReturn('website');
+
+        return $account;
+    }
+
     private function payableOrder(): Order
     {
         $payment = $this->createMock(Payment::class);
@@ -113,8 +259,14 @@ class ProcessTransactionOutputTest extends TestCase
         return $order;
     }
 
-    private function resolveStatus(Order $order, int $statusCode, array $processResult, OrderService $orderService): array
-    {
+    private function resolveStatus(
+        Order $order,
+        int $statusCode,
+        array $processResult,
+        OrderService $orderService,
+        ?CartRestorer $cartRestorer = null,
+        ?Account $account = null
+    ): array {
         $paymentToken = $this->createMock(PaymentToken::class);
         $paymentToken->method('getOrderId')->willReturn(10);
         $repository = $this->createMock(OrderRepositoryInterface::class);
@@ -127,6 +279,8 @@ class ProcessTransactionOutputTest extends TestCase
         $factory->method('create')->willReturn($statusResponse);
         $processResponse = $this->createMock(ProcessResponse::class);
         $processResponse->method('process')->willReturn($processResult);
+        $encryptor = $this->createMock(Encryptor::class);
+        $encryptor->method('decrypt')->willReturnArgument(0);
         $context = $this->createMock(ContextInterface::class);
         $context->method('getUserId')->willReturn(0);
 
@@ -135,11 +289,13 @@ class ProcessTransactionOutputTest extends TestCase
             $factory,
             $client,
             $this->createMock(Log::class),
-            $this->createMock(Account::class),
+            $account ?? $this->keyedAccount(),
             $paymentToken,
             $repository,
             $orderService,
-            $this->createMock(Encryptor::class)
+            $encryptor,
+            $cartRestorer ?? $this->createMock(CartRestorer::class),
+            new ErrorMapper($this->createMock(Log::class))
         ))->resolve(
             $this->createMock(Field::class),
             $context,
@@ -151,7 +307,7 @@ class ProcessTransactionOutputTest extends TestCase
 
     private function expectRefused(): void
     {
-        $this->expectException(GraphQlInputException::class);
+        $this->expectException(GraphQlNoSuchEntityException::class);
         $this->expectExceptionMessage('No order found for this payment token');
     }
 
@@ -165,6 +321,7 @@ class ProcessTransactionOutputTest extends TestCase
 
     private function resolve(?int $orderId, ?Order $order, int $userId): void
     {
+        $cartRestorer = null;
         $paymentToken = $this->createMock(PaymentToken::class);
         $paymentToken->method('getOrderId')->willReturn($orderId);
         $repository = $this->createMock(OrderRepositoryInterface::class);
@@ -183,7 +340,9 @@ class ProcessTransactionOutputTest extends TestCase
             $paymentToken,
             $repository,
             $this->createMock(OrderService::class),
-            $this->createMock(Encryptor::class)
+            $this->createMock(Encryptor::class),
+            $cartRestorer ?? $this->createMock(CartRestorer::class),
+            new ErrorMapper($this->createMock(Log::class))
         ))->resolve(
             $this->createMock(Field::class),
             $context,

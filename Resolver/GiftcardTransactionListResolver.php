@@ -22,16 +22,13 @@
 namespace Buckaroo\Magento2Graphql\Resolver;
 
 use Magento\Quote\Model\Quote;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 
-use Buckaroo\Magento2\Logging\Log;
-use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 use Buckaroo\Magento2\Helper\PaymentGroupTransaction;
-use Buckaroo\Magento2\Model\Giftcard\Api\ApiException;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Buckaroo\Magento2Graphql\Resolver\AbstractCartResolver;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 
 class GiftcardTransactionListResolver extends AbstractCartResolver
 {
@@ -41,25 +38,27 @@ class GiftcardTransactionListResolver extends AbstractCartResolver
     protected $getCartForUser;
 
     /**
-     * @var Log
-     */
-    private $logger;
-
-    /**
      * @var \Buckaroo\Magento2\Helper\PaymentGroupTransaction
      */
     protected $groupTransaction;
 
+    /**
+     * @param GetCartForUser $getCartForUser
+     * @param PaymentGroupTransaction $groupTransaction
+     * @param ErrorMapper $errorMapper
+     */
     public function __construct(
         GetCartForUser $getCartForUser,
-        Log $logger,
-        PaymentGroupTransaction $groupTransaction
+        PaymentGroupTransaction $groupTransaction,
+        ErrorMapper $errorMapper
     ) {
-        parent::__construct($getCartForUser);
-        $this->logger = $logger;
+        parent::__construct($getCartForUser, $errorMapper);
         $this->groupTransaction = $groupTransaction;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         parent::resolve($field, $context, $info, $value, $args);
@@ -69,22 +68,17 @@ class GiftcardTransactionListResolver extends AbstractCartResolver
             return $this->getResponse(
                 $quote
             );
-        } catch (LocalizedException $e) {
-            $this->logger->addDebug((string)$e);
-            throw $e;
-        } catch (ApiException $e) {
-            $this->logger->addDebug((string)$e);
-            throw new GraphQlInputException(
-                __($e->getMessage())
-            );
         } catch (\Throwable $th) {
-            $this->logger->addDebug((string)$th);
-            throw new GraphQlInputException(
-                __('Unknown buckaroo error occurred')
-            );
+            throw $this->errorMapper->fromThrowable($th, __METHOD__);
         }
     }
 
+    /**
+     * The giftcard transactions output for the cart
+     *
+     * @param Quote $quote
+     * @return array
+     */
     protected function getResponse(Quote $quote)
     {
         return [
@@ -98,6 +92,7 @@ class GiftcardTransactionListResolver extends AbstractCartResolver
      * Get RemainderAmount
      *
      * @api
+     * @param Quote $quote
      * @return float
      */
     protected function getRemainderAmount(Quote $quote)
@@ -108,6 +103,7 @@ class GiftcardTransactionListResolver extends AbstractCartResolver
      * Get AlreadyPaid
      *
      * @api
+     * @param Quote $quote
      * @return float
      */
     protected function getAlreadyPaid(Quote $quote)
@@ -119,7 +115,7 @@ class GiftcardTransactionListResolver extends AbstractCartResolver
     /**
      * Get the list of transactions for this cart
      *
-     * @param string $cartId
+     * @param Quote $quote
      * @return array
      */
     protected function getTransactions(Quote $quote)
