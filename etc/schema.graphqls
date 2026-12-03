@@ -91,6 +91,23 @@ type BuckarooPaymentTransactionOutput {
 }
 
 # Overrides
+type CartPrices {
+    buckaroo_fee: BuckarooPaymentFee @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\PaymentFee") @doc(description: "The payment fee of the selected Buckaroo payment method, included in grand_total. Null when the method has no fee.")
+    buckaroo_already_paid: Money @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\PartialPayments") @doc(description: "The amount already paid with Buckaroo giftcards and vouchers.")
+    buckaroo_remaining_amount: Money @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\PartialPayments") @doc(description: "grand_total minus buckaroo_already_paid: what is left to pay with the selected payment method.")
+}
+
+type OrderTotal {
+    buckaroo_fee: BuckarooPaymentFee @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Order\\PaymentFee") @doc(description: "The Buckaroo payment fee of the order, included in grand_total. Null when the order has no fee.")
+}
+
+type BuckarooPaymentFee @doc(description: "A Buckaroo payment fee, in the cart or order currency.") {
+    label: String! @doc(description: "The fee label configured in the Buckaroo account settings")
+    amount_excluding_tax: Money! @doc(description: "The fee without tax")
+    tax_amount: Money! @doc(description: "The tax on the fee")
+    amount_including_tax: Money! @doc(description: "The fee including tax")
+}
+
 enum PlaceOrderErrorCodes {
     BUCKAROO_PAYMENT_REJECTED @doc(description: "Buckaroo refused the payment; the message holds the reason for the shopper")
     BUCKAROO_METHOD_UNAVAILABLE @doc(description: "The selected Buckaroo payment method is not active or not allowed for this cart")
