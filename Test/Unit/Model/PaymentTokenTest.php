@@ -49,12 +49,26 @@ class PaymentTokenTest extends TestCase
         $this->assertSame($token, $service->issue(42), 'order and orderV2 in one request get the same token');
     }
 
+    public function testIssuesANewTokenAfterTheRequestStateIsReset(): void
+    {
+        $connection = $this->createMock(AdapterInterface::class);
+        $connection->expects($this->exactly(2))->method('insert');
+
+        $service = new PaymentToken($this->resource($connection));
+        $first = $service->issue(42);
+        $service->_resetState();
+
+        $this->assertNotSame($first, $service->issue(42));
+    }
+
     public function testLooksUpTheOrderByTheHashOfTheToken(): void
     {
         $token = str_repeat('ab', 32);
         $select = $this->createMock(Select::class);
         $select->method('from')->willReturnSelf();
-        $select->expects($this->once())->method('where')->with('token_hash = ?', hash('sha256', $token))->willReturnSelf();
+        $select->expects($this->once())->method('where')
+            ->with('token_hash = ?', hash('sha256', $token))
+            ->willReturnSelf();
         $connection = $this->createMock(AdapterInterface::class);
         $connection->method('select')->willReturn($select);
         $connection->method('fetchOne')->willReturn('42');

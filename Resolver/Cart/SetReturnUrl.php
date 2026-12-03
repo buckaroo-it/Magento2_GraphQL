@@ -27,7 +27,6 @@ use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Buckaroo\Magento2Graphql\Resolver\AbstractCartResolver;
-use Buckaroo\Magento2Graphql\Helper\GraphqlDetector;
 use Buckaroo\Magento2Graphql\Model\ReturnUrl;
 use Magento\Quote\Api\CartRepositoryInterface;
 
@@ -41,11 +40,6 @@ class SetReturnUrl extends AbstractCartResolver
     protected $getCartForUser;
 
     /**
-     * @var GraphqlDetector
-     */
-    private $graphqlDetector;
-
-    /**
      * @var ReturnUrl
      */
     private ReturnUrl $returnUrl;
@@ -57,20 +51,17 @@ class SetReturnUrl extends AbstractCartResolver
 
     /**
      * @param GetCartForUser $getCartForUser
-     * @param GraphqlDetector $graphqlDetector
      * @param ReturnUrl $returnUrl
      * @param CartRepositoryInterface $cartRepository
      * @param ErrorMapper $errorMapper
      */
     public function __construct(
         GetCartForUser $getCartForUser,
-        GraphqlDetector $graphqlDetector,
         ReturnUrl $returnUrl,
         CartRepositoryInterface $cartRepository,
         ErrorMapper $errorMapper
     ) {
         parent::__construct($getCartForUser, $errorMapper);
-        $this->graphqlDetector = $graphqlDetector;
         $this->returnUrl = $returnUrl;
         $this->cartRepository = $cartRepository;
     }
@@ -88,9 +79,6 @@ class SetReturnUrl extends AbstractCartResolver
      */
     public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
-        // Mark this as a GraphQL context for push URL detection
-        $this->graphqlDetector->markAsGraphqlContext();
-
         parent::resolve($field, $context, $info, $value, $args);
 
         if (empty($args['input']['return_url'])) {
