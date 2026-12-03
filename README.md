@@ -205,6 +205,30 @@ mutation doSepaPayment($cartId: String!, $returnUrl: String) {
 
 </details>
 
+### Payment fee and partial payments
+
+When a payment fee is configured for the selected Buckaroo method, `cart.prices.grand_total` includes it, the same as in the Magento checkout. The fee itself is in `prices.buckaroo_fee`, and updates as soon as `setPaymentMethodOnCart` changes the method. It is null for methods without a fee. Amounts already paid with Buckaroo giftcards or vouchers are in `buckaroo_already_paid`; `buckaroo_remaining_amount` is what is left to pay with the selected method.
+
+```graphql
+query {
+  cart(cart_id: "<cart id>") {
+    prices {
+      grand_total { value currency }
+      buckaroo_fee {
+        label
+        amount_excluding_tax { value currency }
+        tax_amount { value currency }
+        amount_including_tax { value currency }
+      }
+      buckaroo_already_paid { value currency }
+      buckaroo_remaining_amount { value currency }
+    }
+  }
+}
+```
+
+The fee is calculated with the fee tax class of the Buckaroo account settings. No fee is charged once a giftcard or voucher has been used on the cart. Orders return the fee they were placed with in `total.buckaroo_fee`, both on `placeOrder.orderV2` and on `customer.orders`.
+
 ### Retrieving the payment status
 
 Once the customer is redirected back, query the status with the stored `payment_token`. For a customer order, send the request with that customer's token as well.
