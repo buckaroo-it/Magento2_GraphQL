@@ -25,7 +25,6 @@ namespace Buckaroo\Magento2Graphql\Test\Unit\Helper;
 
 use Buckaroo\Magento2Graphql\Helper\GraphqlDetector;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\Registry;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Payment;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -45,8 +44,10 @@ class GraphqlDetectorTest extends TestCase
     }
 
     #[DataProvider('markers')]
-    public function testRecognisesGraphqlOrdersOutsideAGraphqlRequest(array $additionalInformation, bool $expected): void
-    {
+    public function testRecognisesGraphqlOrdersOutsideAGraphqlRequest(
+        array $additionalInformation,
+        bool $expected
+    ): void {
         $payment = $this->createMock(Payment::class);
         $payment->method('getAdditionalInformation')->willReturn($additionalInformation);
         $order = $this->createMock(Order::class);
@@ -55,6 +56,6 @@ class GraphqlDetectorTest extends TestCase
         $request->method('getRequestUri')->willReturn('/admin/sales/order_invoice/save');
         $request->method('getPathInfo')->willReturn('/admin/sales/order_invoice/save');
 
-        $this->assertSame($expected, (new GraphqlDetector($request, $this->createMock(Registry::class)))->isGraphqlRequest($order));
+        $this->assertSame($expected, (new GraphqlDetector($request))->isGraphqlRequest($order));
     }
 }

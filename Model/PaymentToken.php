@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace Buckaroo\Magento2Graphql\Model;
 
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 
 /**
  * Payment token that ties buckarooPaymentTransactionStatus to the order it was issued for.
@@ -32,7 +33,7 @@ use Magento\Framework\App\ResourceConnection;
  * carries a fresh one; only their SHA-256 is stored, so the table alone does not give access to any
  * order. Every token issued for an order stays valid.
  */
-class PaymentToken
+class PaymentToken implements ResetAfterRequestInterface
 {
     private const TABLE = 'buckaroo_graphql_payment_token';
     private const TOKEN_PATTERN = '/^[a-f0-9]{64}$/';
@@ -98,5 +99,15 @@ class PaymentToken
         );
 
         return $orderId !== false ? (int)$orderId : null;
+    }
+
+    /**
+     * Forget the tokens of the previous request (GraphQL Application Server)
+     *
+     * @return void
+     */
+    public function _resetState(): void
+    {
+        $this->issued = [];
     }
 }

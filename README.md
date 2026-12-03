@@ -320,6 +320,10 @@ mutation {
 } } }
 ```
 
+### GraphQL Application Server
+
+The module works with the Adobe Commerce GraphQL Application Server. Its classes keep no state between requests. A GraphQL request is recognised from the request itself (the `/graphql` endpoint) or from the order's payment, never from a flag left by an earlier request. Classes that cache values within a request reset them after the request. Plugin 2.8 does the same for the plugin classes the GraphQL checkout uses.
+
 ---
 
 ## Support
