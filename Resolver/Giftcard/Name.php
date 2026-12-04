@@ -21,21 +21,44 @@
 
 namespace Buckaroo\Magento2Graphql\Resolver\Giftcard;
 
+use Buckaroo\Magento2\Model\PartialPayment\PartialPaymentMethods;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use Buckaroo\Magento2Graphql\Resolver\Giftcard\Base;
 
+/**
+ * Name of a giftcard or voucher payment on the cart
+ *
+ * Giftcards carry the label of the Buckaroo giftcard list; other partial payments (vouchers) have no
+ * such row and use the plugin's label for the service code, as buckarooProcessVoucherTransaction does.
+ */
 class Name extends Base implements ResolverInterface
 {
+    /**
+     * @var PartialPaymentMethods
+     */
+    private PartialPaymentMethods $partialPaymentMethods;
 
+    /**
+     * @param PartialPaymentMethods $partialPaymentMethods
+     */
+    public function __construct(PartialPaymentMethods $partialPaymentMethods)
+    {
+        $this->partialPaymentMethods = $partialPaymentMethods;
+    }
 
+    /**
+     * @inheritdoc
+     */
     public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         $name = $this->getField('label', $value);
-        if ($name === null) {
-            return __('Buckaroo Voucher');
+        if ($name !== null && $name !== '') {
+            return $name;
         }
-        return $name;
+
+        $serviceCode = (string)$this->getField('servicecode', $value);
+
+        return $this->partialPaymentMethods->getLabel($serviceCode) ?? $serviceCode;
     }
 }
