@@ -151,11 +151,11 @@ class IdinOutputResolver implements ResolverInterface
         try {
             /** @var Quote $quote */
             $quote = $this->getCartForUser->execute((string)$input['cart_id'], $context->getUserId(), $storeId);
+
+            return $this->cartRequestBuilder->build($quote, $input['issuer'], $input['return_url'], $storeId);
         } catch (\Throwable $throwable) {
             throw $this->errorMapper->fromThrowable($throwable, __METHOD__);
         }
-
-        return $this->cartRequestBuilder->build($quote, $input['issuer'], $input['return_url'], $storeId);
     }
 
     /**

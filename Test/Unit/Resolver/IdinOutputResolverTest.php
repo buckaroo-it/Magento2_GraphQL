@@ -27,6 +27,7 @@ namespace Buckaroo\Magento2Graphql\Test\Unit\Resolver;
 use Buckaroo\Magento2\Logging\Log;
 use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
 use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
+use Buckaroo\Magento2Graphql\Model\Error\InputException;
 use Buckaroo\Magento2Graphql\Model\Idin\CartRequestBuilder;
 use Buckaroo\Magento2Graphql\Resolver\IdinOutputResolver;
 use Buckaroo\Transaction\Response\TransactionResponse;
@@ -110,6 +111,36 @@ class IdinOutputResolverTest extends TestCase
             $this->fail('The cart of another user was used');
         } catch (LocalizedException $e) {
             $this->assertSame(ErrorCode::UNAUTHORIZED, $e->getExtensions()['code'] ?? null);
+        }
+    }
+
+    public function testAFailureWhileStartingTheVerificationIsAMappedError(): void
+    {
+        $this->getCartForUser->method('execute')->willReturn($this->createMock(Quote::class));
+        $this->cartRequestBuilder->method('build')->willThrowException(new \RuntimeException('SQLSTATE[HY000] gone'));
+        $this->transferFactory->expects($this->never())->method('create');
+
+        try {
+            $this->resolve(['issuer' => 'BANKNL2Y', 'cart_id' => 'masked', 'return_url' => self::RETURN_URL], 34);
+            $this->fail('No error');
+        } catch (LocalizedException $e) {
+            $this->assertSame(ErrorCode::UNKNOWN, $e->getExtensions()['code'] ?? null);
+            $this->assertStringNotContainsString('SQLSTATE', $e->getMessage());
+        }
+    }
+
+    public function testAReturnUrlThatIsNotAllowedKeepsItsValidationError(): void
+    {
+        $this->getCartForUser->method('execute')->willReturn($this->createMock(Quote::class));
+        $this->cartRequestBuilder->method('build')
+            ->willThrowException(new InputException(__('not allowed'), ErrorCode::VALIDATION));
+
+        try {
+            $this->resolve(['issuer' => 'BANKNL2Y', 'cart_id' => 'masked', 'return_url' => 'https://other.test/'], 34);
+            $this->fail('No error');
+        } catch (LocalizedException $e) {
+            $this->assertSame(ErrorCode::VALIDATION, $e->getExtensions()['code'] ?? null);
+            $this->assertSame('not allowed', $e->getMessage());
         }
     }
 
