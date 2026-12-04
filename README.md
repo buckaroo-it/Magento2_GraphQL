@@ -205,6 +205,15 @@ mutation doSepaPayment($cartId: String!, $returnUrl: String) {
 
 </details>
 
+### Point of Sale (POS)
+
+The POS terminal belongs to the device the shop runs on, not to the order. The plugin reads it from the `Pos-Terminal-Id` cookie, the same as in the Magento checkout, and there is no GraphQL field for it. To pair a device, open `/buckaroo/pos/setTerminal?id=<terminal id>` on it once, or set the cookie yourself.
+
+- Send the cookie with the cart and checkout requests: `cart { available_payment_methods }`, `setPaymentMethodOnCart` and `placeOrder`. A front end served from the same site as Magento sends it automatically. A server-side front end must forward it as a `Cookie: Pos-Terminal-Id=<terminal id>` header.
+- POS is only offered while the cookie is present. While it is present, the other Buckaroo methods are hidden, except the ones selected under **Other payment methods** in the POS settings.
+- If **User Agent** is set in the POS settings, the request's `User-Agent` must match it exactly. A server-side front end must forward the device's user agent.
+- `placeOrder` returns no redirect for POS: the customer pays on the terminal. Poll `buckarooPaymentTransactionStatus` with the `payment_token` until `awaiting_confirmation` is false (see [Retrieving the payment status](#retrieving-the-payment-status)).
+
 ### Payment fee and partial payments
 
 When a payment fee is configured for the selected Buckaroo method, `cart.prices.grand_total` includes it, the same as in the Magento checkout. The fee itself is in `prices.buckaroo_fee`, and updates as soon as `setPaymentMethodOnCart` changes the method. It is null for methods without a fee. Amounts already paid with Buckaroo giftcards or vouchers are in `buckaroo_already_paid`; `buckaroo_remaining_amount` is what is left to pay with the selected method.
