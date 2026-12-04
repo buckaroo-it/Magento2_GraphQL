@@ -2,7 +2,7 @@
 
 type Query {
     getBuckarooIdin (cart_id: String!): BuckarooIdin @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\IdinResolver")
-    @doc(description: "Get iDIN info for this session")
+    @doc(description: "Get the iDIN state of this cart and its customer")
 
     getBuckarooGiftcardTransactions (cart_id: String!): BuckarooGiftcardTransactions @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\GiftcardTransactionListResolver")
     @doc(description: "Get giftcard transactions")
@@ -285,6 +285,8 @@ type BuckarooIdinIssuers {
 
 input BuckarooIdinInput {
     issuer: String! @doc(description: "Issuer code required for age verification")
+    cart_id: String @doc(description: "Masked cart id. The verification is stored for this cart and its customer, so no Magento session is needed. Without it the result is kept in the Magento session.")
+    return_url: String @doc(description: "Front-end URL the shopper returns to after the issuer, required with cart_id. Its host must be allowed in the Buckaroo GraphQL configuration. Magento adds buckaroo_idin=verified or buckaroo_idin=not_verified.")
 }
 
 type BuckarooIdinOutput {

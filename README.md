@@ -278,6 +278,42 @@ mutation checkPaymentStatus($input: BuckarooPaymentTransactionInput!) {
 
 The module does not need the Magento session cookie: a front end that sends a customer token, or only a masked cart id for guests, can place the order, read the status and continue with the returned `cart_id`. Only front ends on another domain that keep the Magento session cookie between requests need **Session Cookie SameSite=None** (Stores > Configuration > Sales > Payment Methods > Buckaroo > GraphQL Configuration). It is off by default; in 1.x the cookie was always changed.
 
+### Age verification (iDIN)
+
+When iDIN is enabled in the Buckaroo account settings and the cart holds a product that needs it, `placeOrder` is refused until the shopper has verified their age. Check whether that is needed, and which banks can be used:
+
+```graphql
+query {
+  getBuckarooIdin(cart_id: "<cart id>") {
+    active
+    verified
+    issuers { code name }
+  }
+}
+```
+
+`active` is true while a verification is still needed for this cart. Start one with the cart, the chosen bank and the page of the front end the shopper comes back to, and send the shopper to `redirect`:
+
+```graphql
+mutation {
+  verifyBuckarooIdin(input: {
+    cart_id: "<cart id>"
+    issuer: "<issuer code>"
+    return_url: "https://shop.example.com/checkout/age-check"
+  }) {
+    redirect
+  }
+}
+```
+
+After the bank, Buckaroo returns the shopper to Magento, which stores the result and sends the shopper on to `return_url` with `buckaroo_idin=verified` or `buckaroo_idin=not_verified` added. Then ask `getBuckarooIdin` again and place the order. This needs no Magento session: it works with a customer token and for guest carts. Send the same customer token (or none, for a guest cart) as for the other cart requests.
+
+- The result belongs to that cart, and to its customer. A verified customer is remembered for later carts as well; a guest verifies again for a new cart.
+- The host of `return_url` must be the store host or one of the allowed return hosts of the Buckaroo GraphQL configuration.
+- A verification is completed once, within an hour.
+
+Without `cart_id`, the result is kept in the Magento session as in the Magento checkout, and the front end has to share the Magento session cookie.
+
 ### Errors
 
 Every error from a Buckaroo query or mutation carries a code in `extensions.code`, next to Magento's `category`. The message can be shown to the shopper; details are only written to the Buckaroo log.
