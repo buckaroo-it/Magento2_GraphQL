@@ -15,5 +15,24 @@
         "index": {
             "BUCKAROO_GRAPHQL_PAYMENT_TOKEN_ORDER_ID": true
         }
+    },
+    "buckaroo_graphql_idin_request": {
+        "column": {
+            "entity_id": true,
+            "quote_id": true,
+            "customer_id": true,
+            "nonce_hash": true,
+            "return_url": true,
+            "status": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "BUCKAROO_GRAPHQL_IDIN_REQUEST_NONCE_HASH": true,
+            "BUCKAROO_GRAPHQL_IDIN_REQUEST_QUOTE_ID_QUOTE_ENTITY_ID": true
+        },
+        "index": {
+            "BUCKAROO_GRAPHQL_IDIN_REQUEST_QUOTE_ID_STATUS": true
+        }
     }
 }

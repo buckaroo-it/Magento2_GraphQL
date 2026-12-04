@@ -3,6 +3,7 @@
 	<module name="Buckaroo_Magento2Graphql">
 		<sequence>
             <module name="Magento_GraphQl"/>
+            <module name="Magento_Quote"/>
             <module name="Buckaroo_Magento2"/>
         </sequence>
 	</module>

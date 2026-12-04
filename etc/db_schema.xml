@@ -34,4 +34,28 @@
                     table="buckaroo_graphql_payment_token" column="order_id"
                     referenceTable="sales_order" referenceColumn="entity_id" onDelete="CASCADE"/>
     </table>
+    <table name="buckaroo_graphql_idin_request" resource="checkout" engine="innodb"
+           comment="iDIN age verifications started through GraphQL, bound to a cart">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Quote entity ID"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="true" comment="Customer ID, empty for a guest cart"/>
+        <column xsi:type="varchar" name="nonce_hash" length="64" nullable="false" comment="SHA-256 of the request nonce"/>
+        <column xsi:type="text" name="return_url" nullable="false" comment="Front-end URL the shopper returns to"/>
+        <column xsi:type="smallint" name="status" unsigned="true" nullable="false" default="0"
+                comment="0 started, 1 verified, 2 not verified"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Created at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="BUCKAROO_GRAPHQL_IDIN_REQUEST_NONCE_HASH">
+            <column name="nonce_hash"/>
+        </constraint>
+        <index referenceId="BUCKAROO_GRAPHQL_IDIN_REQUEST_QUOTE_ID_STATUS" indexType="btree">
+            <column name="quote_id"/>
+            <column name="status"/>
+        </index>
+        <constraint xsi:type="foreign" referenceId="BUCKAROO_GRAPHQL_IDIN_REQUEST_QUOTE_ID_QUOTE_ENTITY_ID"
+                    table="buckaroo_graphql_idin_request" column="quote_id"
+                    referenceTable="quote" referenceColumn="entity_id" onDelete="CASCADE"/>
+    </table>
 </schema>

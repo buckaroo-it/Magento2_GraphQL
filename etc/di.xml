@@ -39,4 +39,7 @@
     <type name="Buckaroo\Magento2\Controller\Redirect\Process">
         <plugin name="buckaroo_graphql_return_to_headless" type="Buckaroo\Magento2Graphql\Plugin\Redirect\ReturnToHeadless" />
     </type>
+    <type name="Buckaroo\Magento2\Model\ConfigProvider\Idin">
+        <plugin name="buckaroo_graphql_idin_cart_verification" type="Buckaroo\Magento2Graphql\Plugin\Idin\CartVerificationStatus" />
+    </type>
 </config>
