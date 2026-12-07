@@ -34,5 +34,19 @@
         "index": {
             "BUCKAROO_GRAPHQL_IDIN_REQUEST_QUOTE_ID_STATUS": true
         }
+    },
+    "buckaroo_graphql_express_cart": {
+        "column": {
+            "quote_id": true,
+            "customer_id": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "BUCKAROO_GRAPHQL_EXPRESS_CART_QUOTE_ID_QUOTE_ENTITY_ID": true
+        },
+        "index": {
+            "BUCKAROO_GRAPHQL_EXPRESS_CART_CUSTOMER_ID": true
+        }
     }
 }

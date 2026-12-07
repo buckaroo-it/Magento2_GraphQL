@@ -1,0 +1,234 @@
+<?php
+
+/**
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the MIT License
+ * It is available through the world-wide-web at this URL:
+ * https://tldrlegal.com/license/mit-license
+ * If you are unable to obtain it through the world-wide-web, please send an email
+ * to support@buckaroo.nl so we can send you a copy immediately.
+ *
+ * DISCLAIMER
+ *
+ * Do not edit or add to this file if you wish to upgrade this module to newer
+ * versions in the future. If you wish to customize this module for your
+ * needs please contact support@buckaroo.nl for more information.
+ *
+ * @copyright Copyright (c) Buckaroo B.V.
+ * @license   https://tldrlegal.com/license/mit-license
+ */
+
+declare(strict_types=1);
+
+namespace Buckaroo\Magento2Graphql\Model\Express;
+
+use Buckaroo\Magento2\Model\ConfigProvider\Method\Paypal;
+use Magento\Directory\Helper\Data as DirectoryHelper;
+use Magento\Directory\Model\RegionFactory;
+use Magento\Quote\Api\CartRepositoryInterface;
+use Magento\Quote\Model\Quote;
+use Magento\Quote\Model\Quote\Address;
+
+/**
+ * Address of a cart paid with an express method that returns the shopper's address only after payment
+ * (PayPal Express, iDEAL Fast Checkout)
+ *
+ * The cart gets the part of the address the shopper has shared so far (country, postcode, city,
+ * region), so shipping methods and totals can be calculated. The fields Magento requires but the
+ * shopper has not shared yet get the same placeholders as the plugin's express buttons. For PayPal
+ * Express, the plugin replaces them with the PayPal address after payment.
+ */
+class ExpressAddress
+{
+    /**
+     * Placeholders of the plugin's PayPal Express flow (Model\PaypalExpress\OrderCreate)
+     */
+    private const PAYPAL = [
+        'firstname' => 'PayPal',
+        'lastname' => 'Customer',
+        'street' => 'Pending',
+        'city' => 'Pending',
+        'postcode' => '00000',
+        'telephone' => '000-000-0000',
+        'email' => 'pending@paypal.customer',
+    ];
+
+    /**
+     * Placeholders of the plugin's iDEAL Fast Checkout flow (Model\Ideal\QuoteCreate)
+     */
+    private const IDEAL = [
+        'firstname' => 'Guest',
+        'lastname' => 'User',
+        'street' => '123 Placeholder St',
+        'city' => 'Placeholder City',
+        'postcode' => '00000',
+        'telephone' => '0000000000',
+        'email' => 'guest@example.com',
+    ];
+
+    /**
+     * @var CartRepositoryInterface
+     */
+    private CartRepositoryInterface $cartRepository;
+
+    /**
+     * @var RegionFactory
+     */
+    private RegionFactory $regionFactory;
+
+    /**
+     * @var DirectoryHelper
+     */
+    private DirectoryHelper $directoryHelper;
+
+    /**
+     * @param CartRepositoryInterface $cartRepository
+     * @param RegionFactory $regionFactory
+     * @param DirectoryHelper $directoryHelper
+     */
+    public function __construct(
+        CartRepositoryInterface $cartRepository,
+        RegionFactory $regionFactory,
+        DirectoryHelper $directoryHelper
+    ) {
+        $this->cartRepository = $cartRepository;
+        $this->regionFactory = $regionFactory;
+        $this->directoryHelper = $directoryHelper;
+    }
+
+    /**
+     * Set the shared part of the address with placeholders, select a shipping method and collect totals
+     *
+     * @param Quote $quote
+     * @param string $methodCode buckaroo_magento2_paypal or buckaroo_magento2_ideal
+     * @param array $input country_code, postcode, city, region, region_id; all optional
+     *
+     * @return Quote
+     */
+    public function apply(Quote $quote, string $methodCode, array $input): Quote
+    {
+        $placeholders = $methodCode === Paypal::CODE ? self::PAYPAL : self::IDEAL;
+        $values = $this->values($quote, $input, $placeholders);
+
+        $this->fill($quote->getBillingAddress(), $values);
+        if (!$quote->isVirtual()) {
+            $shippingAddress = $quote->getShippingAddress();
+            $this->fill($shippingAddress, $values);
+            $shippingAddress->setSameAsBilling(0);
+            $shippingAddress->setCollectShippingRates(true);
+            $shippingAddress->collectShippingRates();
+            $this->selectShippingMethod($shippingAddress);
+        }
+        if (!$quote->getCustomerEmail()) {
+            $quote->setCustomerEmail($placeholders['email']);
+        }
+
+        $quote->setTotalsCollectedFlag(false);
+        $quote->collectTotals();
+        $this->cartRepository->save($quote);
+
+        return $quote;
+    }
+
+    /**
+     * Address values: what the shopper shared, placeholders for the rest
+     *
+     * @param Quote $quote
+     * @param array $input
+     * @param array $placeholders
+     *
+     * @return array
+     */
+    private function values(Quote $quote, array $input, array $placeholders): array
+    {
+        $countryId = strtoupper(trim((string)($input['country_code'] ?? '')));
+        if ($countryId === '') {
+            $countryId = (string)$this->directoryHelper->getDefaultCountry($quote->getStoreId());
+        }
+
+        $values = [
+            'country_id' => $countryId,
+            'firstname' => $placeholders['firstname'],
+            'lastname' => $placeholders['lastname'],
+            'street' => [$placeholders['street']],
+            'city' => $this->text($input['city'] ?? null) ?? $placeholders['city'],
+            'postcode' => $this->text($input['postcode'] ?? null) ?? $placeholders['postcode'],
+            'telephone' => $placeholders['telephone'],
+            'email' => $quote->getCustomerEmail() ?: $placeholders['email'],
+            'region_id' => null,
+            'region' => null,
+        ];
+
+        $region = $this->text($input['region'] ?? null);
+        $regionId = (int)($input['region_id'] ?? 0);
+        $model = $this->regionFactory->create();
+        if ($regionId > 0) {
+            $model->load($regionId);
+        } elseif ($region !== null) {
+            $model->loadByCode($region, $countryId);
+            if (!$model->getId()) {
+                $model->loadByName($region, $countryId);
+            }
+        }
+        if ($model->getId() && $model->getCountryId() === $countryId) {
+            $values['region_id'] = (int)$model->getId();
+            $values['region'] = (string)$model->getName();
+        } elseif ($region !== null) {
+            $values['region'] = $region;
+        }
+
+        return $values;
+    }
+
+    /**
+     * Fill an address of the cart
+     *
+     * @param Address $address
+     * @param array $values
+     *
+     * @return void
+     */
+    private function fill(Address $address, array $values): void
+    {
+        $address->setCustomerAddressId(null);
+        $address->setSaveInAddressBook(0);
+        $address->addData($values);
+    }
+
+    /**
+     * Keep the selected shipping method when it is still offered, otherwise take the first one
+     *
+     * @param Address $address
+     *
+     * @return void
+     */
+    private function selectShippingMethod(Address $address): void
+    {
+        $codes = [];
+        foreach ($address->getAllShippingRates() as $rate) {
+            if (!$rate->getErrorMessage()) {
+                $codes[] = (string)$rate->getCode();
+            }
+        }
+
+        $selected = (string)$address->getShippingMethod();
+        if (!in_array($selected, $codes, true)) {
+            $address->setShippingMethod($codes[0] ?? null);
+        }
+    }
+
+    /**
+     * Trimmed text, or null when empty
+     *
+     * @param mixed $value
+     *
+     * @return string|null
+     */
+    private function text($value): ?string
+    {
+        $value = trim((string)$value);
+
+        return $value === '' ? null : $value;
+    }
+}

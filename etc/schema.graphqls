@@ -40,6 +40,14 @@ type Mutation {
     buckarooProcessVoucherTransaction(
         input: BuckarooProcessVoucherTransactionInput
     ): BuckarooProcessGiftcardTransactionOutput @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\VoucherTransactionResolver")
+
+    buckarooCreateExpressCart: String! @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Express\\CreateExpressCart")
+    @doc(description: "Create an empty cart for an express payment from a product page, separate from the shopper's cart. Returns the masked cart id.")
+
+    buckarooSetExpressAddress(
+        input: BuckarooExpressAddressInput!
+    ): BuckarooExpressAddressOutput @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Express\\SetExpressAddress")
+    @doc(description: "PayPal Express and iDEAL Fast Checkout: set the address the shopper shared so far, with placeholders for the rest, and select a shipping method")
 }
 input BuckarooReturnUrlInput {
     return_url: String! @doc(description: "Link to the success/failed order page"),
@@ -163,6 +171,7 @@ input PaymentMethodInput {
     buckaroo_magento2_googlepay: BuckarooGooglepayInput @doc(description: "Google Pay")
     buckaroo_magento2_ideal: BuckarooIdealInput @doc(description: "iDEAL | Wero")
     buckaroo_magento2_mrcash: BuckarooMrcashInput @doc(description: "Bancontact")
+    buckaroo_magento2_paypal: BuckarooPaypalInput @doc(description: "PayPal; only for PayPal Express")
     buckaroo_magento2_payperemail: BuckarooPayPerEmailInput @doc(description: "PayPerEmail")
     buckaroo_magento2_sepadirectdebit: BuckarooSepaDirectDebitInput @doc(description: "SEPA Direct Debit")
     buckaroo_magento2_zakelijkoprekening: BuckarooZakelijkOpRekeningInput @doc(description: "Zakelijk op Rekening (In3 business)")
@@ -249,6 +258,10 @@ input BuckarooPayPerEmailInput {
     customer_email: String
 }
 
+input BuckarooPaypalInput {
+    express_order_id: String! @doc(description: "PayPal Express: the PayPal order id from the Buckaroo PayPal SDK after the shopper approved the payment")
+}
+
 input BuckarooSepaDirectDebitInput {
     customer_iban: String!
     customer_account_name: String!
@@ -291,6 +304,26 @@ type BuckarooHostedFieldsToken {
     access_token: String! @doc(description: "Access token for Buckaroo Hosted Fields")
     expires_in: Int! @doc(description: "Seconds the token stays valid")
     issuers: [String!]! @doc(description: "Card services the token may be used for, e.g. Visa")
+}
+
+#express
+
+input BuckarooExpressAddressInput {
+    cart_id: String! @doc(description: "Masked cart id")
+    payment_method: String! @doc(description: "buckaroo_magento2_paypal or buckaroo_magento2_ideal")
+    address: BuckarooExpressAddress @doc(description: "What the shopper shared so far; empty for iDEAL Fast Checkout")
+}
+
+input BuckarooExpressAddress {
+    country_code: String @doc(description: "Two-letter country code; default is the store's default country")
+    postcode: String
+    city: String
+    region: String @doc(description: "Region code or name, e.g. CA")
+    region_id: Int
+}
+
+type BuckarooExpressAddressOutput {
+    cart: Cart! @doc(description: "The cart with its shipping methods and totals")
 }
 
 #idin

@@ -39,4 +39,7 @@
     <type name="Buckaroo\Magento2\Model\ConfigProvider\Idin">
         <plugin name="buckaroo_graphql_idin_cart_verification" type="Buckaroo\Magento2Graphql\Plugin\Idin\CartVerificationStatus" />
     </type>
+    <type name="Magento\Quote\Model\ResourceModel\Quote">
+        <plugin name="buckaroo_graphql_keep_regular_cart" type="Buckaroo\Magento2Graphql\Plugin\Express\KeepRegularCart" />
+    </type>
 </config>
