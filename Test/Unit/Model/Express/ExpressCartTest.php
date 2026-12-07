@@ -109,14 +109,40 @@ class ExpressCartTest extends TestCase
 
         $this->quote->expects($this->once())->method('setStoreId')->with(2);
         $this->quote->expects($this->once())->method('assignCustomer');
-        $this->quote->expects($this->once())->method('setIsActive')->with(true);
-        $this->cartRepository->expects($this->exactly(2))->method('save')
-            ->with($this->logicalOr($earlier, $this->quote));
+        $steps = [];
+        $this->quote->expects($this->exactly(2))->method('setIsActive')
+            ->willReturnCallback(function (bool $active) use (&$steps) {
+                $steps[] = $active ? 'activate' : 'deactivate';
+                return $this->quote;
+            });
+        $this->cartRepository->expects($this->exactly(3))->method('save')
+            ->willReturnCallback(function ($quote) use (&$steps, $earlier) {
+                if ($quote !== $earlier) {
+                    $steps[] = 'save';
+                }
+            });
         $this->connection->expects($this->once())->method('insert')
-            ->with('buckaroo_graphql_express_cart', ['quote_id' => 77, 'customer_id' => 5]);
+            ->with('buckaroo_graphql_express_cart', ['quote_id' => 77, 'customer_id' => 5])
+            ->willReturnCallback(function () use (&$steps) {
+                $steps[] = 'mark';
+                return 1;
+            });
         $this->guestCartManagement->expects($this->never())->method('createEmptyCart');
 
         $this->assertSame('masked-77', $this->service()->create(5, 2));
+        // Marked before it becomes active
+        $this->assertSame(['deactivate', 'save', 'mark', 'activate', 'save'], $steps);
+    }
+
+    public function testAFailedMarkLeavesTheNewCartInactive(): void
+    {
+        $this->connection->method('fetchCol')->willReturn([]);
+        $this->connection->method('insert')->willThrowException(new \RuntimeException('db error'));
+        $this->quote->expects($this->once())->method('setIsActive')->with(false);
+        $this->cartRepository->expects($this->once())->method('save');
+
+        $this->expectException(\RuntimeException::class);
+        $this->service()->create(5, 2);
     }
 
     public function testTheRegularCartQueryLeavesExpressCartsOut(): void

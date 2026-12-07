@@ -124,13 +124,16 @@ class ExpressCart
         $quote = $this->quoteFactory->create();
         $quote->setStoreId($storeId);
         $quote->assignCustomer($this->customerRepository->getById($customerId));
-        $quote->setIsActive(true);
+        // Inactive until it is marked, so the customer's cart lookup never sees it unmarked
+        $quote->setIsActive(false);
         $this->cartRepository->save($quote);
 
         $this->resource->getConnection()->insert($this->resource->getTableName(self::TABLE), [
             'quote_id' => (int)$quote->getId(),
             'customer_id' => $customerId,
         ]);
+        $quote->setIsActive(true);
+        $this->cartRepository->save($quote);
 
         $mask = $this->quoteIdMaskFactory->create();
         $mask->setQuoteId((int)$quote->getId());
