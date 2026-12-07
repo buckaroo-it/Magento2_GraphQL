@@ -25,6 +25,7 @@ namespace Buckaroo\Magento2Graphql\Test\Unit\Model\Payment;
 
 use Buckaroo\Magento2\Model\ConfigProvider\Method\AbstractConfigProvider;
 use Buckaroo\Magento2\Model\ConfigProvider\Method\Factory;
+use Buckaroo\Magento2Graphql\Model\Express\ExpressConfig;
 use Buckaroo\Magento2Graphql\Model\Payment\MethodConfig;
 use PHPUnit\Framework\TestCase;
 
@@ -61,13 +62,33 @@ class MethodConfigTest extends TestCase
         $factory = $this->createMock(Factory::class);
         $factory->method('has')->willReturn(false);
         $factory->expects($this->never())->method('get');
-        $config = new MethodConfig($factory);
+        $config = new MethodConfig($factory, $this->createMock(ExpressConfig::class));
 
         $this->assertSame([], $config->get('checkmo'));
         $this->assertSame([], $config->get('buckaroo_magento2_unknown'));
     }
 
-    private function methodConfig(string $code, array $methodConfig): MethodConfig
+    public function testTheExpressSettingsFollowTheCheckoutConfig(): void
+    {
+        $express = $this->createMock(ExpressConfig::class);
+        $express->method('getEntries')->with('buckaroo_magento2_paypal')
+            ->willReturn([['key' => 'express.merchantId', 'value' => 'M1']]);
+
+        $this->assertSame(
+            [['key' => 'title', 'value' => 'PayPal'], ['key' => 'express.merchantId', 'value' => 'M1']],
+            $this->methodConfig('buckaroo_magento2_paypal', ['title' => 'PayPal'], $express)->get('buckaroo_magento2_paypal')
+        );
+    }
+
+    public function testAnInactiveMethodHasNoExpressSettings(): void
+    {
+        $express = $this->createMock(ExpressConfig::class);
+        $express->expects($this->never())->method('getEntries');
+
+        $this->assertSame([], $this->methodConfig('buckaroo_magento2_paypal', [], $express)->get('buckaroo_magento2_paypal'));
+    }
+
+    private function methodConfig(string $code, array $methodConfig, ?ExpressConfig $express = null): MethodConfig
     {
         $provider = $this->createMock(AbstractConfigProvider::class);
         $provider->method('getConfig')->willReturn(['payment' => ['buckaroo' => [$code => $methodConfig]]]);
@@ -75,6 +96,6 @@ class MethodConfigTest extends TestCase
         $factory->method('has')->willReturn(true);
         $factory->method('get')->with($code)->willReturn($provider);
 
-        return new MethodConfig($factory);
+        return new MethodConfig($factory, $express ?? $this->createMock(ExpressConfig::class));
     }
 }

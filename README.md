@@ -256,6 +256,74 @@ mutation {
 
 `placeOrder` returns a `redirect` when the card needs 3-D Secure. For Click to Pay, send the SDK's result as `buckaroo_magento2_clicktopay: { transient_token, identifier }`. Its `targetOrigins` in `buckaroo_additional` is the Magento store URL; a front end on another origin passes its own origin to the SDK.
 
+### Express payments (Apple Pay, Google Pay, PayPal Express, iDEAL Fast Checkout)
+
+Express buttons on a product page or the cart page use Magento's own cart mutations plus a few Buckaroo additions. The button settings are in `buckaroo_additional` of `available_payment_methods`:
+
+- Apple Pay: `availableButtons`, `guid`, `supportedNetworks` and the button style.
+- Google Pay: `availableButtons`, `merchantId`, `gatewayMerchantId`, `allowedCardNetworks` and the button style.
+- PayPal Express: `express.availableButtons`, `express.merchantId`, `express.websiteKey`, `express.isTestMode`, `express.buttonColor` and `express.buttonShape`.
+- iDEAL Fast Checkout: `fastCheckout.enabled` and `fastCheckout.availableButtons`.
+
+`availableButtons` lists the pages the merchant turned the button on for (`Product`, `Cart`).
+
+**The cart.** The cart page uses the shopper's cart. A product page needs a separate cart, so the shopper's cart is not paid or changed. `buckarooCreateExpressCart` returns its masked id; add the product with `addProductsToCart`.
+
+- For a logged-in customer (send the customer token), the cart belongs to the customer but never replaces their regular cart. `customerCart` keeps returning the regular cart.
+- A new express cart closes the customer's earlier open ones.
+
+```graphql
+mutation {
+  buckarooCreateExpressCart
+}
+```
+
+**Apple Pay and Google Pay.** The wallet sheet shares only part of the address until the shopper pays.
+
+1. While the sheet is open, call `estimateShippingMethods` and `estimateTotals` with the country, postcode and region from the sheet, and pass the methods and totals back to the sheet.
+2. When the shopper pays, send in one request:
+   - `setShippingAddressesOnCart` and `setBillingAddressOnCart` with the contact from the sheet;
+   - `setGuestEmailOnCart` for a guest;
+   - `setShippingMethodsOnCart`;
+   - `setPaymentMethodOnCart` with the wallet token:
+     - `buckaroo_magento2_applepay: { applepayTransaction, applepayCardNetwork, billingContact }`: `applepayTransaction` is `JSON.stringify({paymentData: payment.token.paymentData})`, `applepayCardNetwork` is `payment.token.paymentMethod.network` and `billingContact` is `JSON.stringify(payment.billingContact)`;
+     - `buckaroo_magento2_googlepay: { googlepayPaymentData }`, the full Google Pay payment data as JSON;
+   - `placeOrder`.
+
+**PayPal Express and iDEAL Fast Checkout.** The shopper's name and address are only known after payment.
+
+1. Call `buckarooSetExpressAddress` with what the shopper has shared:
+   - PayPal: country, postcode, city and region from `onShippingChange`.
+   - iDEAL Fast Checkout: nothing. An address the cart already has is kept (for example a customer's default address set with `setShippingAddressesOnCart`); otherwise the store's default country is used.
+
+   The mutation fills the rest with the same placeholders as the plugin's express buttons, selects a shipping method (the current one when it is still offered, otherwise the first) and returns the cart. Read the totals from `prices`, and change the method with `setShippingMethodsOnCart` if the shopper picks another one. On the cart page this replaces the addresses of the shopper's cart: when the shopper cancels the express payment, set their address again before the normal checkout.
+2. After the shopper approves, pay with `setPaymentMethodOnCart` and `placeOrder`:
+   - PayPal: `buckaroo_magento2_paypal: { express_order_id: "<PayPal order id>" }`. After the order is placed, its name, address and e-mail are replaced with the ones PayPal returned. Without `express_order_id`, PayPal is a normal redirect payment.
+   - iDEAL Fast Checkout: `buckaroo_magento2_ideal: { issuer: "fastcheckout" }`. The shopper goes to the `redirect` URL to pay.
+
+```graphql
+mutation {
+  buckarooSetExpressAddress(input: {
+    cart_id: "<cart id>"
+    payment_method: "buckaroo_magento2_paypal"
+    address: { country_code: "NL", postcode: "3511AA", city: "Utrecht" }
+  }) {
+    cart {
+      prices { grand_total { value currency } }
+      shipping_addresses {
+        selected_shipping_method { carrier_code method_code amount { value } }
+        available_shipping_methods { carrier_code method_code amount { value } }
+      }
+    }
+  }
+}
+```
+
+> [!NOTE]
+> iDEAL Fast Checkout: plugin 2.x does not yet write the address the shopper chose at the bank to the order, so the order keeps the placeholder address. This also affects the Magento storefront and will be fixed in a plugin release.
+
+The plugin's checks still apply: iDIN age verification, product stock and options (by `addProductsToCart`), and the method's availability for the cart.
+
 ### Payment fee and partial payments
 
 When a payment fee is configured for the selected Buckaroo method, `cart.prices.grand_total` includes it, the same as in the Magento checkout. The fee itself is in `prices.buckaroo_fee`, and updates as soon as `setPaymentMethodOnCart` changes the method. It is null for methods without a fee. Amounts already paid with Buckaroo giftcards or vouchers are in `buckaroo_already_paid`; `buckaroo_remaining_amount` is what is left to pay with the selected method.

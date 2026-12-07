@@ -58,4 +58,19 @@
                     table="buckaroo_graphql_idin_request" column="quote_id"
                     referenceTable="quote" referenceColumn="entity_id" onDelete="CASCADE"/>
     </table>
+    <table name="buckaroo_graphql_express_cart" resource="checkout" engine="innodb"
+           comment="Separate carts created for express payments, kept out of the customer's regular cart">
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Quote entity ID"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="true" comment="Customer ID, empty for a guest cart"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Created at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="quote_id"/>
+        </constraint>
+        <index referenceId="BUCKAROO_GRAPHQL_EXPRESS_CART_CUSTOMER_ID" indexType="btree">
+            <column name="customer_id"/>
+        </index>
+        <constraint xsi:type="foreign" referenceId="BUCKAROO_GRAPHQL_EXPRESS_CART_QUOTE_ID_QUOTE_ENTITY_ID"
+                    table="buckaroo_graphql_express_cart" column="quote_id"
+                    referenceTable="quote" referenceColumn="entity_id" onDelete="CASCADE"/>
+    </table>
 </schema>

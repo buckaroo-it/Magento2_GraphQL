@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace Buckaroo\Magento2Graphql\Model\Payment;
 
 use Buckaroo\Magento2\Model\ConfigProvider\Method\Factory as MethodConfigProviderFactory;
+use Buckaroo\Magento2Graphql\Model\Express\ExpressConfig;
 
 /**
  * Checkout configuration of a Buckaroo payment method for available_payment_methods.buckaroo_additional.
@@ -48,11 +49,18 @@ class MethodConfig
     private MethodConfigProviderFactory $configProviderFactory;
 
     /**
-     * @param MethodConfigProviderFactory $configProviderFactory
+     * @var ExpressConfig
      */
-    public function __construct(MethodConfigProviderFactory $configProviderFactory)
+    private ExpressConfig $expressConfig;
+
+    /**
+     * @param MethodConfigProviderFactory $configProviderFactory
+     * @param ExpressConfig $expressConfig
+     */
+    public function __construct(MethodConfigProviderFactory $configProviderFactory, ExpressConfig $expressConfig)
     {
         $this->configProviderFactory = $configProviderFactory;
+        $this->expressConfig = $expressConfig;
     }
 
     /**
@@ -72,7 +80,12 @@ class MethodConfig
         $config = $this->configProviderFactory->get($methodCode)->getConfig();
         $methodConfig = $config['payment']['buckaroo'][$methodCode] ?? [];
 
-        return is_array($methodConfig) ? $this->flatten($methodConfig) : [];
+        if (!is_array($methodConfig) || $methodConfig === []) {
+            return [];
+        }
+
+        // The express button settings are not part of the checkout configuration in the plugin
+        return array_merge($this->flatten($methodConfig), $this->expressConfig->getEntries($methodCode));
     }
 
     /**
