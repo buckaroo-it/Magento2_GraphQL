@@ -270,7 +270,7 @@ Express buttons on a product page or the cart page use Magento's own cart mutati
 **The cart.** The cart page uses the shopper's cart. A product page needs a separate cart, so the shopper's cart is not paid or changed. `buckarooCreateExpressCart` returns its masked id; add the product with `addProductsToCart`.
 
 - For a logged-in customer (send the customer token), the cart belongs to the customer but never replaces their regular cart. `customerCart` keeps returning the regular cart.
-- A new express cart closes the customer's earlier ones.
+- A new express cart closes the customer's earlier open ones.
 
 ```graphql
 mutation {
@@ -294,9 +294,9 @@ mutation {
 
 1. Call `buckarooSetExpressAddress` with what the shopper has shared:
    - PayPal: country, postcode, city and region from `onShippingChange`.
-   - iDEAL Fast Checkout: nothing. The store's default country is used.
+   - iDEAL Fast Checkout: nothing. An address the cart already has is kept (for example a customer's default address set with `setShippingAddressesOnCart`); otherwise the store's default country is used.
 
-   The mutation fills the rest with the same placeholders as the plugin's express buttons, selects a shipping method (the current one when it is still offered, otherwise the first) and returns the cart. Read the totals from `prices`, and change the method with `setShippingMethodsOnCart` if the shopper picks another one.
+   The mutation fills the rest with the same placeholders as the plugin's express buttons, selects a shipping method (the current one when it is still offered, otherwise the first) and returns the cart. Read the totals from `prices`, and change the method with `setShippingMethodsOnCart` if the shopper picks another one. On the cart page this replaces the addresses of the shopper's cart: when the shopper cancels the express payment, set their address again before the normal checkout.
 2. After the shopper approves, pay with `setPaymentMethodOnCart` and `placeOrder`:
    - PayPal: `buckaroo_magento2_paypal: { express_order_id: "<PayPal order id>" }`. After the order is placed, its name, address and e-mail are replaced with the ones PayPal returned. Without `express_order_id`, PayPal is a normal redirect payment.
    - iDEAL Fast Checkout: `buckaroo_magento2_ideal: { issuer: "fastcheckout" }`. The shopper goes to the `redirect` URL to pay.

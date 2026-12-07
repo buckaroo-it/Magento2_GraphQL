@@ -76,7 +76,7 @@ class ExpressCartTest extends TestCase
         $this->cartRepository = $this->createMock(CartRepositoryInterface::class);
         $this->connection = $this->createMock(AdapterInterface::class);
         $this->select = $this->createMock(Select::class);
-        foreach (['from', 'joinLeft', 'where', 'order', 'limit'] as $method) {
+        foreach (['from', 'join', 'joinLeft', 'where', 'order', 'limit'] as $method) {
             $this->select->method($method)->willReturnSelf();
         }
         $this->connection->method('select')->willReturn($this->select);
@@ -94,32 +94,33 @@ class ExpressCartTest extends TestCase
         $this->assertSame('masked-guest', $this->service()->create(null, 1));
     }
 
-    public function testACustomerGetsAMarkedSeparateCartAndEarlierOnesAreClosed(): void
+    public function testACustomerGetsAMarkedSeparateCartAndEarlierOpenOnesAreClosed(): void
     {
         $earlier = $this->getMockBuilder(Quote::class)->disableOriginalConstructor()
-            ->onlyMethods(['setIsActive', 'getIsActive'])->getMock();
-        $earlier->method('getIsActive')->willReturn(true);
-        $earlier->expects($this->once())->method('setIsActive')->with(false);
-        $closed = $this->getMockBuilder(Quote::class)->disableOriginalConstructor()
-            ->onlyMethods(['setIsActive', 'getIsActive'])->getMock();
-        $closed->method('getIsActive')->willReturn(false);
-        $closed->expects($this->never())->method('setIsActive');
-        $this->connection->method('fetchCol')->willReturn(['70', '71']);
-        $this->cartRepository->method('get')->willReturnCallback(fn (int $id) => $id === 70 ? $earlier : $closed);
+            ->onlyMethods(['setIsActive'])->getMock();
+        $steps = [];
+        $earlier->expects($this->once())->method('setIsActive')->with(false)
+            ->willReturnCallback(function () use (&$steps, $earlier) {
+                $steps[] = 'close 70';
+                return $earlier;
+            });
+        // Open express carts of the customer, newest first: the new one stays open
+        $this->connection->method('fetchCol')->willReturnCallback(function () use (&$steps) {
+            $steps[] = 'find open';
+            return ['77', '70'];
+        });
+        $this->cartRepository->method('get')->with(70)->willReturn($earlier);
 
         $this->quote->expects($this->once())->method('setStoreId')->with(2);
         $this->quote->expects($this->once())->method('assignCustomer');
-        $steps = [];
         $this->quote->expects($this->exactly(2))->method('setIsActive')
             ->willReturnCallback(function (bool $active) use (&$steps) {
                 $steps[] = $active ? 'activate' : 'deactivate';
                 return $this->quote;
             });
         $this->cartRepository->expects($this->exactly(3))->method('save')
-            ->willReturnCallback(function ($quote) use (&$steps, $earlier) {
-                if ($quote !== $earlier) {
-                    $steps[] = 'save';
-                }
+            ->willReturnCallback(function ($quote) use (&$steps) {
+                $steps[] = $quote === $this->quote ? 'save' : 'save 70';
             });
         $this->connection->expects($this->once())->method('insert')
             ->with('buckaroo_graphql_express_cart', ['quote_id' => 77, 'customer_id' => 5])
@@ -130,8 +131,11 @@ class ExpressCartTest extends TestCase
         $this->guestCartManagement->expects($this->never())->method('createEmptyCart');
 
         $this->assertSame('masked-77', $this->service()->create(5, 2));
-        // Marked before it becomes active
-        $this->assertSame(['deactivate', 'save', 'mark', 'activate', 'save'], $steps);
+        // Marked before it becomes active; earlier carts are closed after that
+        $this->assertSame(
+            ['deactivate', 'save', 'mark', 'activate', 'save', 'find open', 'close 70', 'save 70'],
+            $steps
+        );
     }
 
     public function testAFailedMarkLeavesTheNewCartInactive(): void

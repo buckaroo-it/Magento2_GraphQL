@@ -170,6 +170,44 @@ class ExpressAddressTest extends TestCase
         $this->assertSame('NL', $this->billing->getData('country_id'));
     }
 
+    public function testIdealWithoutAddressKeepsARealAddress(): void
+    {
+        $this->quote->method('getCustomerEmail')->willReturn('shopper@example.com');
+        foreach ([$this->billing, $this->shipping] as $address) {
+            $address->addData(['firstname' => 'Jane', 'lastname' => 'Doe', 'street' => 'Main 1', 'city' => 'Utrecht',
+                'country_id' => 'NL', 'postcode' => '3511AA', 'customer_address_id' => 4]);
+        }
+
+        $this->service()->apply($this->quote, 'buckaroo_magento2_ideal', ['country_code' => ' ']);
+
+        $this->assertSame('Jane', $this->shipping->getData('firstname'));
+        $this->assertSame(['Main 1'], $this->billing->getStreet());
+        $this->assertSame(4, $this->shipping->getData('customer_address_id'));
+        $this->assertSame('flatrate_flatrate', $this->shipping->getData('shipping_method'));
+    }
+
+    public function testIdealReplacesPlaceholdersOfAnEarlierPaypalAttempt(): void
+    {
+        $this->quote->method('getCustomerEmail')->willReturn('a@example.com');
+        $this->shipping->addData(['firstname' => 'PayPal', 'lastname' => 'Customer', 'street' => 'Pending',
+            'city' => 'Utrecht', 'country_id' => 'NL']);
+
+        $this->service()->apply($this->quote, 'buckaroo_magento2_ideal', []);
+
+        $this->assertSame('Guest', $this->shipping->getData('firstname'));
+    }
+
+    public function testPaypalAlwaysUsesPlaceholdersSoThePaypalAddressReplacesThem(): void
+    {
+        $this->quote->method('getCustomerEmail')->willReturn('a@example.com');
+        $this->shipping->addData(['firstname' => 'Jane', 'lastname' => 'Doe', 'street' => 'Main 1', 'city' => 'Utrecht',
+            'country_id' => 'NL']);
+
+        $this->service()->apply($this->quote, 'buckaroo_magento2_paypal', ['country_code' => 'NL']);
+
+        $this->assertSame('PayPal', $this->shipping->getData('firstname'));
+    }
+
     private function service(): ExpressAddress
     {
         $factory = $this->createMock(RegionFactory::class);

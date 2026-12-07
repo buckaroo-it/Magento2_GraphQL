@@ -38,6 +38,9 @@ use Magento\Quote\Model\Quote\Address;
  * region), so shipping methods and totals can be calculated. The fields Magento requires but the
  * shopper has not shared yet get the same placeholders as the plugin's express buttons. For PayPal
  * Express, the plugin replaces them with the PayPal address after payment.
+ *
+ * iDEAL Fast Checkout without a shared address keeps an address the cart already has (for example a
+ * customer's default address), as the plugin's button does for a logged-in customer.
  */
 class ExpressAddress
 {
@@ -110,11 +113,16 @@ class ExpressAddress
     {
         $placeholders = $methodCode === Paypal::CODE ? self::PAYPAL : self::IDEAL;
         $values = $this->values($quote, $input, $placeholders);
+        $keepReal = $methodCode !== Paypal::CODE && $this->isEmpty($input);
 
-        $this->fill($quote->getBillingAddress(), $values);
+        if (!$keepReal || !$this->isReal($quote->getBillingAddress())) {
+            $this->fill($quote->getBillingAddress(), $values);
+        }
         if (!$quote->isVirtual()) {
             $shippingAddress = $quote->getShippingAddress();
-            $this->fill($shippingAddress, $values);
+            if (!$keepReal || !$this->isReal($shippingAddress)) {
+                $this->fill($shippingAddress, $values);
+            }
             $shippingAddress->setSameAsBilling(0);
             $shippingAddress->setCollectShippingRates(true);
             $shippingAddress->collectShippingRates();
@@ -216,6 +224,47 @@ class ExpressAddress
         if (!in_array($selected, $codes, true)) {
             $address->setShippingMethod($codes[0] ?? null);
         }
+    }
+
+    /**
+     * Whether no part of an address was shared
+     *
+     * @param array $input
+     *
+     * @return bool
+     */
+    private function isEmpty(array $input): bool
+    {
+        foreach ($input as $value) {
+            if ($this->text($value) !== null) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether the address is complete and not made of placeholders
+     *
+     * @param Address $address
+     *
+     * @return bool
+     */
+    private function isReal(Address $address): bool
+    {
+        $street = (array)$address->getStreet();
+        $firstname = (string)$address->getFirstname();
+        $streetLine = (string)($street[0] ?? '');
+        foreach ([$firstname, $streetLine, (string)$address->getLastname(), (string)$address->getCity(),
+                     (string)$address->getCountryId()] as $value) {
+            if (trim($value) === '') {
+                return false;
+            }
+        }
+
+        return !in_array($firstname, [self::PAYPAL['firstname'], self::IDEAL['firstname']], true)
+            && !in_array($streetLine, [self::PAYPAL['street'], self::IDEAL['street']], true);
     }
 
     /**

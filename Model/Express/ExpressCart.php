@@ -37,7 +37,7 @@ use Magento\Quote\Model\ResourceModel\Quote\QuoteIdMask as QuoteIdMaskResource;
  *
  * A guest gets a normal new guest cart. A customer gets a second active cart that only this module
  * knows about: it is marked as an express cart, so it never replaces the customer's regular cart
- * (see Plugin\Express\KeepRegularCart). A new express cart closes the customer's earlier ones.
+ * (see Plugin\Express\KeepRegularCart). A new express cart closes the customer's earlier open ones.
  */
 class ExpressCart
 {
@@ -119,8 +119,6 @@ class ExpressCart
             return (string)$this->guestCartManagement->createEmptyCart();
         }
 
-        $this->closeEarlierCarts($customerId);
-
         $quote = $this->quoteFactory->create();
         $quote->setStoreId($storeId);
         $quote->assignCustomer($this->customerRepository->getById($customerId));
@@ -134,6 +132,7 @@ class ExpressCart
         ]);
         $quote->setIsActive(true);
         $this->cartRepository->save($quote);
+        $this->closeEarlierCarts($customerId);
 
         $mask = $this->quoteIdMaskFactory->create();
         $mask->setQuoteId((int)$quote->getId());
@@ -196,7 +195,10 @@ class ExpressCart
     }
 
     /**
-     * Close the customer's earlier express carts, so only the newest one stays open
+     * Close the customer's open express carts except the newest one
+     *
+     * Runs after the new cart is active, so two carts created at the same time end with only the
+     * newest open.
      *
      * @param int $customerId
      *
@@ -207,15 +209,16 @@ class ExpressCart
         $connection = $this->resource->getConnection();
         $quoteIds = $connection->fetchCol(
             $connection->select()
-                ->from($this->resource->getTableName(self::TABLE), ['quote_id'])
-                ->where('customer_id = ?', $customerId)
+                ->from(['express' => $this->resource->getTableName(self::TABLE)], ['quote_id'])
+                ->join(['quote' => $this->resource->getTableName('quote')], 'quote.entity_id = express.quote_id', [])
+                ->where('express.customer_id = ?', $customerId)
+                ->where('quote.is_active = ?', 1)
+                ->order('express.quote_id ' . Select::SQL_DESC)
         );
-        foreach ($quoteIds as $quoteId) {
+        foreach (array_slice($quoteIds, 1) as $quoteId) {
             $quote = $this->cartRepository->get((int)$quoteId);
-            if ($quote->getIsActive()) {
-                $quote->setIsActive(false);
-                $this->cartRepository->save($quote);
-            }
+            $quote->setIsActive(false);
+            $this->cartRepository->save($quote);
         }
     }
 }
