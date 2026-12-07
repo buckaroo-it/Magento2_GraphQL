@@ -195,7 +195,7 @@ input BuckarooAfterpay20Input {
 }
 
 input BuckarooApplepayInput {
-    applepayTransaction: String! @doc(description: "Apple Pay payment token (JSON)")
+    applepayTransaction: String! @doc(description: "JSON object with one key paymentData holding the Apple Pay token paymentData (version, data, signature, header)")
     applepayCardNetwork: String @doc(description: "Card network of the Apple Pay token, checked against the allowed networks")
     billingContact: String @doc(description: "Apple Pay billing contact (JSON)")
 }

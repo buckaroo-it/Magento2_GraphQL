@@ -286,7 +286,7 @@ mutation {
    - `setGuestEmailOnCart` for a guest;
    - `setShippingMethodsOnCart`;
    - `setPaymentMethodOnCart` with the wallet token:
-     - `buckaroo_magento2_applepay: { applepayTransaction, applepayCardNetwork, billingContact }`;
+     - `buckaroo_magento2_applepay: { applepayTransaction, applepayCardNetwork, billingContact }`: `applepayTransaction` is `JSON.stringify({paymentData: payment.token.paymentData})`, `applepayCardNetwork` is `payment.token.paymentMethod.network` and `billingContact` is `JSON.stringify(payment.billingContact)`;
      - `buckaroo_magento2_googlepay: { googlepayPaymentData }`, the full Google Pay payment data as JSON;
    - `placeOrder`.
 
