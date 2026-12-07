@@ -44,6 +44,9 @@ class ErrorCode
     /** The Buckaroo credentials or configuration are missing or invalid */
     public const CONFIGURATION = 'BUCKAROO_CONFIGURATION';
 
+    /** Too many requests for this cart or address; try again later */
+    public const TOO_MANY_REQUESTS = 'BUCKAROO_TOO_MANY_REQUESTS';
+
     /** Anything else */
     public const UNKNOWN = 'BUCKAROO_UNKNOWN';
 }

@@ -214,6 +214,48 @@ The POS terminal belongs to the device the shop runs on, not to the order. The p
 - If **User Agent** is set in the POS settings, the request's `User-Agent` must match it exactly. A server-side front end must forward the device's user agent.
 - `placeOrder` returns no redirect for POS: the customer pays on the terminal. Poll `buckarooPaymentTransactionStatus` with the `payment_token` until `awaiting_confirmation` is false (see [Retrieving the payment status](#retrieving-the-payment-status)).
 
+### Cards with Hosted Fields and Click to Pay
+
+Card details never pass through your front end or Magento. The card form runs in Buckaroo's iframes (Hosted Fields), and Click to Pay runs in Buckaroo's Click to Pay SDK. Both need a short-lived access token, which the front end gets for its cart:
+
+```graphql
+query {
+  buckarooHostedFieldsToken(cart_id: "<cart id>") {
+    access_token
+    expires_in
+    issuers
+  }
+}
+```
+
+- `buckarooHostedFieldsToken` takes an optional `payment_method`: `buckaroo_magento2_creditcards` (default), or `buckaroo_magento2_mrcash` for Bancontact when Hosted Fields is turned on for it. `issuers` lists the card services to pass to the SDK's `setSupportedServices`.
+- `buckarooClickToPayToken(cart_id: "<cart id>") { access_token expires_in }` returns the token for Click to Pay.
+- The cart must belong to the caller, hold items, and have the method available. Tokens are limited to 10 per cart and per method every 10 minutes, and per address to **Card Token Requests per IP** in the Buckaroo account settings. Over a limit, the query returns `BUCKAROO_TOO_MANY_REQUESTS`.
+- The client id and secret stay in Magento; only the token is returned.
+
+With the token, load the SDK from `https://hostedfields-externalapi.prod-pci.buckaroo.io/v1/sdk`, mount the fields and, when the shopper clicks pay, call `submitSession()`. The fields save their values when they lose focus, so call it from the shopper's click, not right after typing. The other settings for the form (card types, placeholders and styling) are in `buckaroo_additional` of `available_payment_methods`. Send the result with the order:
+
+```graphql
+mutation {
+  setPaymentMethodOnCart(input: {
+    cart_id: "<cart id>"
+    payment_method: {
+      code: "buckaroo_magento2_creditcards"
+      buckaroo_magento2_creditcards: {
+        customer_encrypteddata: "<result of submitSession()>"
+        customer_creditcardcompany: "<result of getService()>"
+      }
+    }
+  }) { cart { id } }
+  placeOrder(input: { cart_id: "<cart id>", buckaroo_return_url: "<return url>" }) {
+    errors { code message }
+    orderV2 { number buckaroo_additional { redirect payment_token } }
+  }
+}
+```
+
+`placeOrder` returns a `redirect` when the card needs 3-D Secure. For Click to Pay, send the SDK's result as `buckaroo_magento2_clicktopay: { transient_token, identifier }`. Its `targetOrigins` in `buckaroo_additional` is the Magento store URL; a front end on another origin passes its own origin to the SDK.
+
 ### Payment fee and partial payments
 
 When a payment fee is configured for the selected Buckaroo method, `cart.prices.grand_total` includes it, the same as in the Magento checkout. The fee itself is in `prices.buckaroo_fee`, and updates as soon as `setPaymentMethodOnCart` changes the method. It is null for methods without a fee. Amounts already paid with Buckaroo giftcards or vouchers are in `buckaroo_already_paid`; `buckaroo_remaining_amount` is what is left to pay with the selected method.
@@ -344,6 +386,7 @@ Every error from a Buckaroo query or mutation carries a code in `extensions.code
 | `BUCKAROO_METHOD_UNAVAILABLE` | The payment method is not active or not allowed for this cart. |
 | `BUCKAROO_NOT_FOUND` | The cart, order or payment token does not exist, or it is not the caller's. |
 | `BUCKAROO_UNAUTHORIZED` | The caller may not use this cart, for example a guest using a customer's cart. |
+| `BUCKAROO_TOO_MANY_REQUESTS` | Too many token requests for this cart or address. Try again later. |
 | `BUCKAROO_CONFIGURATION` | The Buckaroo credentials are missing or were refused. The shop has to fix its configuration. |
 | `BUCKAROO_UNKNOWN` | Anything else. Try again; the cause is in the Buckaroo log. |
 

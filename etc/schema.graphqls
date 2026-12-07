@@ -6,6 +6,17 @@ type Query {
 
     getBuckarooGiftcardTransactions (cart_id: String!): BuckarooGiftcardTransactions @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\GiftcardTransactionListResolver")
     @doc(description: "Get giftcard transactions")
+
+    buckarooHostedFieldsToken (
+        cart_id: String! @doc(description: "Masked cart id")
+        payment_method: String = "buckaroo_magento2_creditcards" @doc(description: "buckaroo_magento2_creditcards, or buckaroo_magento2_mrcash for Bancontact with Hosted Fields")
+    ): BuckarooHostedFieldsToken @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Token\\HostedFieldsToken") @cache(cacheable: false)
+    @doc(description: "Token for the Buckaroo Hosted Fields card form of this cart")
+
+    buckarooClickToPayToken (
+        cart_id: String! @doc(description: "Masked cart id")
+    ): BuckarooAccessToken @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Token\\ClickToPayToken") @cache(cacheable: false)
+    @doc(description: "Token for the Buckaroo Click to Pay SDK for this cart")
 }
 
 #Mutations
@@ -267,6 +278,19 @@ type BuckarooMultipleValues {
     name: String!
     code: String!
     img: String
+}
+
+#tokens
+
+type BuckarooAccessToken {
+    access_token: String! @doc(description: "Access token for the Buckaroo SDK")
+    expires_in: Int! @doc(description: "Seconds the token stays valid")
+}
+
+type BuckarooHostedFieldsToken {
+    access_token: String! @doc(description: "Access token for Buckaroo Hosted Fields")
+    expires_in: Int! @doc(description: "Seconds the token stays valid")
+    issuers: [String!]! @doc(description: "Card services the token may be used for, e.g. Visa")
 }
 
 #idin
