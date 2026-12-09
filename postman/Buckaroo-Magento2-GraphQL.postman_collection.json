@@ -11,7 +11,7 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "const token = pm.collectionVariables.get('customer_token');",
+          "const token = pm.variables.get('customer_token');",
           "if (token) { pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + token }); }"
         ]
       }
@@ -30,6 +30,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -72,6 +73,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -114,9 +116,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
-                  "if (json.data && json.data.generateCustomerToken) pm.collectionVariables.set('customer_token', json.data.generateCustomerToken.token);"
+                  "if (json.data && json.data.generateCustomerToken) setVar('customer_token', json.data.generateCustomerToken.token);"
                 ]
               }
             }
@@ -157,9 +160,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
-                  "pm.collectionVariables.set('customer_token', '');"
+                  "setVar('customer_token', '');"
                 ]
               }
             }
@@ -206,9 +210,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
-                  "pm.collectionVariables.set('cart_id', json.data.createGuestCart.cart.id);"
+                  "setVar('cart_id', json.data.createGuestCart.cart.id);"
                 ]
               }
             }
@@ -249,9 +254,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
-                  "pm.collectionVariables.set('cart_id', json.data.customerCart.id);"
+                  "setVar('cart_id', json.data.customerCart.id);"
                 ]
               }
             }
@@ -292,6 +298,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "pm.test('no user errors', () => pm.expect(json.data.addProductsToCart.user_errors).to.eql([]));"
@@ -335,10 +342,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const m = json.data && json.data.setShippingAddressesOnCart.cart.shipping_addresses[0].available_shipping_methods[0];",
-                  "if (m) { pm.collectionVariables.set('carrier_code', m.carrier_code); pm.collectionVariables.set('method_code', m.method_code); }"
+                  "if (m) { setVar('carrier_code', m.carrier_code); setVar('method_code', m.method_code); }"
                 ]
               }
             }
@@ -379,6 +387,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -421,6 +430,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -463,6 +473,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -505,6 +516,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -547,6 +559,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -595,13 +608,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -648,13 +662,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -701,13 +716,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
+                  "pm.test('hosted_fields_token is set (see the description)', () => pm.expect(pm.variables.get('hosted_fields_token')).to.not.be.empty);",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -754,13 +771,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -807,13 +825,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -860,13 +879,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -913,13 +933,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -966,13 +987,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1019,13 +1041,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1072,13 +1095,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1125,13 +1149,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1178,13 +1203,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1231,13 +1257,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1284,13 +1311,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1337,13 +1365,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1390,13 +1419,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1443,13 +1473,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1496,13 +1527,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1549,13 +1581,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1602,13 +1635,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
+                  "pm.test('clicktopay_transient_token is set (see the description)', () => pm.expect(pm.variables.get('clicktopay_transient_token')).to.not.be.empty);",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1655,13 +1690,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1708,13 +1744,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1761,13 +1798,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1814,13 +1852,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1867,13 +1906,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1920,13 +1960,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -1973,13 +2014,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -2026,13 +2068,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -2079,13 +2122,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -2132,13 +2176,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -2185,13 +2230,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -2238,13 +2284,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -2291,13 +2338,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -2344,13 +2392,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -2397,13 +2446,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
                   "if (o && o.orderV2) {",
-                  "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                  "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  setVar('bk_order_number', o.orderV2.number);",
+                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
                   "pm.test('order placed', () => {",
@@ -2456,9 +2506,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
-                  "const s = json.data && json.data.buckarooPaymentTransactionStatus; if (s && s.cart_id) pm.collectionVariables.set('cart_id', s.cart_id);"
+                  "const s = json.data && json.data.buckarooPaymentTransactionStatus; if (s && s.cart_id) setVar('cart_id', s.cart_id);"
                 ]
               }
             }
@@ -2499,6 +2550,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2532,6 +2584,49 @@
             "description": "Customer orders only (needs \"Customer login\")."
           },
           "response": []
+        },
+        {
+          "name": "Set return URL (deprecated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ReturnUrl($cartId: String!, $returnUrl: String!) {\n  setBuckarooReturnUrl(input: { cart_id: $cartId, return_url: $returnUrl }) { success }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Deprecated: send buckaroo_return_url with placeOrder instead (all place-order requests do). Kept for front ends built on 1.x; run it before placing the order."
+          },
+          "response": []
         }
       ]
     },
@@ -2547,6 +2642,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2589,6 +2685,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2631,6 +2728,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2679,9 +2777,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
-                  "const i = json.data && json.data.getBuckarooIdin; if (i && i.issuers && i.issuers[0]) pm.collectionVariables.set('idin_issuer', i.issuers[0].code);"
+                  "const i = json.data && json.data.getBuckarooIdin; if (i && i.issuers && i.issuers[0]) setVar('idin_issuer', i.issuers[0].code);"
                 ]
               }
             }
@@ -2722,9 +2821,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
-                  "const v = json.data && json.data.verifyBuckarooIdin; if (v) pm.collectionVariables.set('redirect_url', v.redirect);"
+                  "const v = json.data && json.data.verifyBuckarooIdin; if (v) setVar('redirect_url', v.redirect);"
                 ]
               }
             }
@@ -2771,6 +2871,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2813,6 +2914,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2855,6 +2957,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2907,9 +3010,10 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
-                      "pm.collectionVariables.set('express_cart_id', json.data.buckarooCreateExpressCart);"
+                      "setVar('express_cart_id', json.data.buckarooCreateExpressCart);"
                     ]
                   }
                 }
@@ -2950,6 +3054,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -2992,6 +3097,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3034,6 +3140,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3076,13 +3183,14 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "const o = json.data && json.data.placeOrder;",
                       "if (o && o.orderV2) {",
-                      "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                      "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                      "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                      "  setVar('bk_order_number', o.orderV2.number);",
+                      "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                      "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                       "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                       "}",
                       "pm.test('order placed', () => {",
@@ -3135,9 +3243,10 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
-                      "pm.collectionVariables.set('express_cart_id', json.data.buckarooCreateExpressCart);"
+                      "setVar('express_cart_id', json.data.buckarooCreateExpressCart);"
                     ]
                   }
                 }
@@ -3178,6 +3287,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3220,11 +3330,12 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "const a = json.data && json.data.buckarooSetExpressAddress && json.data.buckarooSetExpressAddress.cart.shipping_addresses[0];",
                       "const m = a && a.available_shipping_methods[0];",
-                      "if (m) { pm.collectionVariables.set('carrier_code', m.carrier_code); pm.collectionVariables.set('method_code', m.method_code); }"
+                      "if (m) { setVar('carrier_code', m.carrier_code); setVar('method_code', m.method_code); }"
                     ]
                   }
                 }
@@ -3265,6 +3376,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3307,6 +3419,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3349,13 +3462,15 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
+                      "pm.test('paypal_order_id is set (see the description)', () => pm.expect(pm.variables.get('paypal_order_id')).to.not.be.empty);",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "const o = json.data && json.data.placeOrder;",
                       "if (o && o.orderV2) {",
-                      "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                      "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                      "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                      "  setVar('bk_order_number', o.orderV2.number);",
+                      "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                      "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                       "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                       "}",
                       "pm.test('order placed', () => {",
@@ -3408,9 +3523,10 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
-                      "pm.collectionVariables.set('express_cart_id', json.data.buckarooCreateExpressCart);"
+                      "setVar('express_cart_id', json.data.buckarooCreateExpressCart);"
                     ]
                   }
                 }
@@ -3451,6 +3567,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3493,10 +3610,11 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "const m = json.data && json.data.estimateShippingMethods[0];",
-                      "if (m) { pm.collectionVariables.set('carrier_code', m.carrier_code); pm.collectionVariables.set('method_code', m.method_code); }"
+                      "if (m) { setVar('carrier_code', m.carrier_code); setVar('method_code', m.method_code); }"
                     ]
                   }
                 }
@@ -3537,6 +3655,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3579,6 +3698,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3621,6 +3741,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3659,17 +3780,35 @@
               "name": "Apple Pay: place order",
               "event": [
                 {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const raw = [\"applepay_transaction\", \"applepay_billing_contact\"];",
+                      "const body = pm.request.body.graphql;",
+                      "const vars = JSON.parse(body.variables);",
+                      "const fill = (o) => { Object.keys(o).forEach((k) => { const v = o[k];",
+                      "  if (typeof v === 'string') { const m = v.match(/^\\{\\{(\\w+)\\}\\}$/); if (m && raw.includes(m[1])) { o[k] = pm.variables.get(m[1]) || ''; } }",
+                      "  else if (v && typeof v === 'object') { fill(v); } }); };",
+                      "fill(vars);",
+                      "pm.request.body.update({ mode: 'graphql', graphql: { query: body.query, variables: JSON.stringify(vars) } });"
+                    ]
+                  }
+                },
+                {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
+                      "pm.test('applepay_transaction is set (see the description)', () => pm.expect(pm.variables.get('applepay_transaction')).to.not.be.empty);",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "const o = json.data && json.data.placeOrder;",
                       "if (o && o.orderV2) {",
-                      "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                      "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                      "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                      "  setVar('bk_order_number', o.orderV2.number);",
+                      "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                      "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                       "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                       "}",
                       "pm.test('order placed', () => {",
@@ -3704,7 +3843,7 @@
                     "graphql"
                   ]
                 },
-                "description": "Needs an Apple Pay token from a real Apple device (Safari): applepayTransaction = JSON.stringify({paymentData: payment.token.paymentData})."
+                "description": "Needs an Apple Pay token from a real Apple device (Safari). Paste the JSON as is into applepay_transaction ({\"paymentData\": {...}}, i.e. JSON.stringify({paymentData: payment.token.paymentData})) and applepay_billing_contact; the pre-request script escapes it."
               },
               "response": []
             },
@@ -3712,17 +3851,35 @@
               "name": "Google Pay: place order",
               "event": [
                 {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const raw = [\"googlepay_payment_data\"];",
+                      "const body = pm.request.body.graphql;",
+                      "const vars = JSON.parse(body.variables);",
+                      "const fill = (o) => { Object.keys(o).forEach((k) => { const v = o[k];",
+                      "  if (typeof v === 'string') { const m = v.match(/^\\{\\{(\\w+)\\}\\}$/); if (m && raw.includes(m[1])) { o[k] = pm.variables.get(m[1]) || ''; } }",
+                      "  else if (v && typeof v === 'object') { fill(v); } }); };",
+                      "fill(vars);",
+                      "pm.request.body.update({ mode: 'graphql', graphql: { query: body.query, variables: JSON.stringify(vars) } });"
+                    ]
+                  }
+                },
+                {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
                       "const json = pm.response.json();",
+                      "pm.test('googlepay_payment_data is set (see the description)', () => pm.expect(pm.variables.get('googlepay_payment_data')).to.not.be.empty);",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "const o = json.data && json.data.placeOrder;",
                       "if (o && o.orderV2) {",
-                      "  pm.collectionVariables.set('bk_order_number', o.orderV2.number);",
-                      "  pm.collectionVariables.set('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                      "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                      "  setVar('bk_order_number', o.orderV2.number);",
+                      "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                      "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                       "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                       "}",
                       "pm.test('order placed', () => {",
@@ -3757,7 +3914,7 @@
                     "graphql"
                   ]
                 },
-                "description": "Needs the Google Pay paymentData (JSON string) from the Google Pay sheet."
+                "description": "Needs the Google Pay paymentData from the Google Pay sheet. Paste the JSON as is into googlepay_payment_data; the pre-request script escapes it."
               },
               "response": []
             }
@@ -3769,11 +3926,11 @@
   "variable": [
     {
       "key": "base_url",
-      "value": "https://m249.plugins.buckaroo.io"
+      "value": "https://your-store.example.com"
     },
     {
       "key": "return_url",
-      "value": "https://m249.plugins.buckaroo.io/"
+      "value": "https://your-store.example.com/checkout/result"
     },
     {
       "key": "sku",
