@@ -75,13 +75,16 @@ Payment methods are enabled and configured in the main plugin, under **Stores �
 
 ### Postman collection
 
-[`postman/Buckaroo-Magento2-GraphQL.postman_collection.json`](postman/Buckaroo-Magento2-GraphQL.postman_collection.json) has a request for every flow below. Import it in Postman, set the collection variable `base_url` to your store (and `return_url` to a URL on an allowed host), then run the folders in order:
+[`postman/Buckaroo-Magento2-GraphQL.postman_collection.json`](postman/Buckaroo-Magento2-GraphQL.postman_collection.json) has a request for every flow below. Import it in Postman together with [`postman/Buckaroo-Magento2-GraphQL.postman_environment.json`](postman/Buckaroo-Magento2-GraphQL.postman_environment.json), and set `base_url` to your store and `return_url` to a URL on an allowed host. The requests store what the next one needs (`cart_id`, `bk_order_number`, `bk_payment_token`, `redirect_url`, ...).
 
-1. **Setup**: store check, optional customer account and login. With `customer_token` set, every request runs as that customer.
-2. **Cart**: create the cart, add a product, set the addresses, the guest e-mail and the shipping method, list the payment methods with their Buckaroo configuration.
-3. **Place order**: one request per payment method. It stores `order_number`, `payment_token` and `redirect_url`; open `redirect_url` in a browser to pay.
-4. **After payment**: `buckarooPaymentTransactionStatus` with the stored token.
-5. Giftcards and vouchers, iDIN, the Hosted Fields and Click to Pay tokens, and the express payments.
+A checkout runs like this:
+
+- **0. Setup** (customers only): create an account and log in. With `customer_token` set, every request runs as that customer; "Customer logout" goes back to guest.
+- **1. Cart**: "Create guest cart" (or "Customer cart") → "Add product" → "Set addresses" → "Set guest e-mail" (guests only) → "Set shipping method". The other requests in this folder show the payment methods with their Buckaroo configuration, the cart and the payment fee.
+- **2. Place order**: run one request, for the payment method you test. Open `redirect_url` in a browser to pay.
+- **3. After payment**: `buckarooPaymentTransactionStatus` with the stored token.
+
+The other folders are separate flows on the cart from folder 1: **4. Giftcards and vouchers**, **5. iDIN age verification** and **6. Tokens** (Hosted Fields, Click to Pay). **7. Express payments** has a subfolder per express method, each starting with its own express cart.
 
 Requests that need a token from a front-end SDK (Hosted Fields, Click to Pay, Apple Pay, Google Pay, PayPal Express) say so in their description.
 
@@ -332,7 +335,7 @@ mutation {
 ```
 
 > [!NOTE]
-> iDEAL Fast Checkout: plugin 2.x does not yet write the address the shopper chose at the bank to the order, so the order keeps the placeholder address. This also affects the Magento storefront and will be fixed in a plugin release.
+> iDEAL Fast Checkout: after payment, the plugin (2.8.0 and later) writes the name, address and e-mail the shopper chose at the bank to the order. A customer order keeps the account e-mail and name.
 
 The plugin's checks still apply: iDIN age verification, product stock and options (by `addProductsToCart`), and the method's availability for the cart.
 
