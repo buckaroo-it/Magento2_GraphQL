@@ -1,0 +1,3079 @@
+{
+  "info": {
+    "_postman_id": "b1244018-1ebf-5198-af79-4ea2575970ab",
+    "name": "Buckaroo Magento 2 GraphQL",
+    "description": "Requests for the Buckaroo Magento 2 GraphQL module (buckaroo/magento2graphql 2.x). Set base_url to the store, then follow the folders in order. Variables are filled by the requests (cart_id, order_number, payment_token, ...). See the module README for the full flows.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const token = pm.collectionVariables.get('customer_token');",
+          "if (token) { pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + token }); }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Setup",
+      "description": "Store check and optional customer login. Leave customer_token empty to test as a guest.",
+      "item": [
+        {
+          "name": "Store config",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "{ storeConfig { store_code store_name base_currency_code default_display_currency_code locale } }\n",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Create customer account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateCustomer($email: String!, $password: String!) {\n  createCustomerV2(input: { firstname: \"Qa\", lastname: \"Tester\", email: $email, password: $password }) { customer { email } }\n}\n",
+                "variables": "{\n  \"email\": \"{{customer_email}}\",\n  \"password\": \"{{customer_password}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Optional: creates the customer in customer_email / customer_password. Set a new customer_email first."
+          },
+          "response": []
+        },
+        {
+          "name": "Customer login (token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "if (json.data && json.data.generateCustomerToken) pm.collectionVariables.set('customer_token', json.data.generateCustomerToken.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($email: String!, $password: String!) {\n  generateCustomerToken(email: $email, password: $password) { token }\n}\n",
+                "variables": "{\n  \"email\": \"{{customer_email}}\",\n  \"password\": \"{{customer_password}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Stores customer_token. Every request then runs as this customer. Run \"Customer logout\" to go back to guest."
+          },
+          "response": []
+        },
+        {
+          "name": "Customer logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "pm.collectionVariables.set('customer_token', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation { revokeCustomerToken { result } }\n",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Cart",
+      "description": "Run in order: Create guest cart (or Customer cart) → Add product → Set addresses → Set guest e-mail (guests only) → Set shipping method. Then place the order with one request from \"2. Place order\".",
+      "item": [
+        {
+          "name": "Create guest cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "pm.collectionVariables.set('cart_id', json.data.createGuestCart.cart.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation { createGuestCart { cart { id } } }\n",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Guest checkout: stores cart_id. For a customer, use \"Customer cart\" instead."
+          },
+          "response": []
+        },
+        {
+          "name": "Customer cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "pm.collectionVariables.set('cart_id', json.data.customerCart.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "{ customerCart { id } }\n",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Customer checkout (needs \"Customer login\"): stores the customer's cart id in cart_id."
+          },
+          "response": []
+        },
+        {
+          "name": "Add product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "pm.test('no user errors', () => pm.expect(json.data.addProductsToCart.user_errors).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation AddProduct($cartId: String!, $sku: String!, $qty: Float!) {\n  addProductsToCart(cartId: $cartId, cartItems: [{ sku: $sku, quantity: $qty }]) {\n    user_errors { code message }\n    cart { id items { product { sku } quantity } prices { grand_total { value currency } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"sku\": \"{{sku}}\",\n  \"qty\": 1\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Set addresses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const m = json.data && json.data.setShippingAddressesOnCart.cart.shipping_addresses[0].available_shipping_methods[0];",
+                  "if (m) { pm.collectionVariables.set('carrier_code', m.carrier_code); pm.collectionVariables.set('method_code', m.method_code); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Addresses($cartId: String!, $address: CartAddressInput!) {\n  setShippingAddressesOnCart(input: { cart_id: $cartId, shipping_addresses: [{ address: $address }] }) {\n    cart { shipping_addresses { available_shipping_methods { carrier_code method_code carrier_title amount { value } } } }\n  }\n  setBillingAddressOnCart(input: { cart_id: $cartId, billing_address: { address: $address } }) { cart { id } }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"address\": {\n    \"firstname\": \"{{firstname}}\",\n    \"lastname\": \"{{lastname}}\",\n    \"street\": [\n      \"{{street}}\"\n    ],\n    \"city\": \"{{city}}\",\n    \"postcode\": \"{{postcode}}\",\n    \"country_code\": \"{{country_code}}\",\n    \"telephone\": \"{{telephone}}\",\n    \"save_in_address_book\": false\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Sets the test address from the collection variables (firstname, street, postcode, ...) and stores the first shipping method."
+          },
+          "response": []
+        },
+        {
+          "name": "Set guest e-mail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Email($cartId: String!, $email: String!) {\n  setGuestEmailOnCart(input: { cart_id: $cartId, email: $email }) { cart { email } }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"email\": \"{{email}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Guests only; a customer cart uses the account e-mail."
+          },
+          "response": []
+        },
+        {
+          "name": "Set shipping method",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Shipping($cartId: String!, $carrier: String!, $method: String!) {\n  setShippingMethodsOnCart(input: { cart_id: $cartId, shipping_methods: [{ carrier_code: $carrier, method_code: $method }] }) {\n    cart { shipping_addresses { selected_shipping_method { carrier_code method_code amount { value } } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"carrier\": \"{{carrier_code}}\",\n  \"method\": \"{{method_code}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Payment methods and Buckaroo config",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Methods($cartId: String!) {\n  cart(cart_id: $cartId) {\n    available_payment_methods { code title buckaroo_additional { key value values { name code img } } }\n    prices { grand_total { value currency } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "The Buckaroo methods available for this cart, with their checkout configuration (issuers, cards, giftcards, express settings, ...)."
+          },
+          "response": []
+        },
+        {
+          "name": "View cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Cart($cartId: String!) { cart(cart_id: $cartId) { id email\n    items { uid product { sku name } quantity prices { row_total { value currency } } }\n    shipping_addresses {\n      firstname lastname street city postcode country { code }\n      selected_shipping_method { carrier_code method_code amount { value } }\n      available_shipping_methods { carrier_code method_code carrier_title method_title amount { value } }\n    }\n    billing_address { firstname lastname street city postcode country { code } }\n    selected_payment_method { code title }\n    prices {\n      grand_total { value currency }\n      buckaroo_fee { label amount_including_tax { value } }\n      buckaroo_already_paid { value }\n      buckaroo_remaining_amount { value }\n    } } }\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Select a payment method (fee check)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Fee($cartId: String!, $code: String!) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: { code: $code } }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { label amount_excluding_tax { value } tax_amount { value } amount_including_tax { value } } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"code\": \"buckaroo_magento2_transfer\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Selects a method without placing the order, to check the Buckaroo payment fee in the totals."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Place order",
+      "description": "Each request selects the method and places the order. It stores order_number, payment_token and redirect_url: open redirect_url in a browser to pay on the Buckaroo test page, then run \"3. After payment\". Only enabled methods that fit the cart (country, currency, amount) can be placed; see \"Payment methods and Buckaroo config\".",
+      "item": [
+        {
+          "name": "iDEAL | Wero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_ideal\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Credit card (redirect)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_creditcard\",\n    \"buckaroo_magento2_creditcard\": {\n      \"card_type\": \"visa\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "card_type: a card code from buckaroo_additional \"cards\" (visa, mastercard, amex, ...)."
+          },
+          "response": []
+        },
+        {
+          "name": "Credit cards (Hosted Fields)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_creditcards\",\n    \"buckaroo_magento2_creditcards\": {\n      \"customer_encrypteddata\": \"{{hosted_fields_token}}\",\n      \"customer_creditcardcompany\": \"visa\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Needs the encrypted card data from the Buckaroo Hosted Fields form (front end), using the token from \"6. Tokens\". Put it in hosted_fields_token."
+          },
+          "response": []
+        },
+        {
+          "name": "Bancontact",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_mrcash\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "PayPal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_paypal\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Bank transfer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_transfer\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "SEPA Direct Debit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_sepadirectdebit\",\n    \"buckaroo_magento2_sepadirectdebit\": {\n      \"customer_iban\": \"NL13TEST0123456789\",\n      \"customer_account_name\": \"Qa Tester\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Riverty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_afterpay20\",\n    \"buckaroo_magento2_afterpay20\": {\n      \"customer_DoB\": \"01/01/1990\",\n      \"customer_telephone\": \"{{telephone}}\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Riverty test data: an NL address and date of birth. Use the Buckaroo Riverty test personas for accept/reject."
+          },
+          "response": []
+        },
+        {
+          "name": "Riverty | Afterpay (legacy)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_afterpay\",\n    \"buckaroo_magento2_afterpay\": {\n      \"termsCondition\": \"1\",\n      \"customer_DoB\": \"01/01/1990\",\n      \"customer_telephone\": \"{{telephone}}\",\n      \"customer_gender\": \"1\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Billink",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_billink\",\n    \"buckaroo_magento2_billink\": {\n      \"customer_gender\": \"1\",\n      \"customer_DoB\": \"01/01/1990\",\n      \"customer_telephone\": \"{{telephone}}\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Business orders: set a company on the billing address and add customer_chamberOfCommerce / customer_VATNumber."
+          },
+          "response": []
+        },
+        {
+          "name": "In3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_capayablein3\",\n    \"buckaroo_magento2_capayablein3\": {\n      \"customer_DoB\": \"01/01/1990\",\n      \"customer_telephone\": \"{{telephone}}\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Zakelijk op Rekening (In3 business)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_zakelijkoprekening\",\n    \"buckaroo_magento2_zakelijkoprekening\": {\n      \"customer_telephone\": \"{{telephone}}\",\n      \"customer_chamberOfCommerce\": \"12345678\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Needs a company on the billing or shipping address."
+          },
+          "response": []
+        },
+        {
+          "name": "Klarna (authorize)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_klarnakp\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Klarna",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_klarna\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Giftcards (redirect)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_giftcards\",\n    \"buckaroo_magento2_giftcards\": {\n      \"giftcard_method\": \"\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "giftcard_method: a code from buckaroo_additional availableGiftcards, or empty to choose on the Buckaroo page."
+          },
+          "response": []
+        },
+        {
+          "name": "PayPerEmail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_payperemail\",\n    \"buckaroo_magento2_payperemail\": {\n      \"customer_gender\": \"1\",\n      \"customer_billingFirstName\": \"{{firstname}}\",\n      \"customer_billingLastName\": \"{{lastname}}\",\n      \"customer_email\": \"{{email}}\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Click to Pay",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_clicktopay\",\n    \"buckaroo_magento2_clicktopay\": {\n      \"transient_token\": \"{{clicktopay_transient_token}}\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Needs the transient token from the Buckaroo Click to Pay SDK (front end), using the token from \"6. Tokens\"."
+          },
+          "response": []
+        },
+        {
+          "name": "EPS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_eps\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Przelewy24",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_p24\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "KBC",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_kbc\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Belfius",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_belfius\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Bizum",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_bizum\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Wero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_wero\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Trustly",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_trustly\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Alipay",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_alipay\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "WeChat Pay",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_wechatpay\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Multibanco",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_multibanco\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "MB WAY",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_mbway\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "PayByBank",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_paybybank\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. After payment",
+      "description": "Run after paying (or cancelling) on the Buckaroo page.",
+      "item": [
+        {
+          "name": "Transaction status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const s = json.data && json.data.buckarooPaymentTransactionStatus; if (s && s.cart_id) pm.collectionVariables.set('cart_id', s.cart_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Status($token: String!) {\n  buckarooPaymentTransactionStatus(input: { payment_token: $token }) {\n    payment_status status_code order_number cart_id redirect_to_success_page redirect_to_cart awaiting_confirmation\n  }\n}\n",
+                "variables": "{\n  \"token\": \"{{payment_token}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "What the front end calls on its return page. After a failed or cancelled payment it returns cart_id: the restored cart (stored in cart_id)."
+          },
+          "response": []
+        },
+        {
+          "name": "Customer order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Order($number: String!) {\n  customer { orders(filter: { number: { eq: $number } }) { items { number status total { grand_total { value } buckaroo_fee { amount_including_tax { value } } } payment_methods { name type } } } }\n}\n",
+                "variables": "{\n  \"number\": \"{{order_number}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Customer orders only (needs \"Customer login\")."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Giftcards and vouchers",
+      "description": "Partial payments: pay part of the cart, check buckaroo_already_paid / buckaroo_remaining_amount in \"View cart\", then place the order for the rest with a method from \"2. Place order\".",
+      "item": [
+        {
+          "name": "Giftcard transactions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Giftcards($cartId: String!) {\n  getBuckarooGiftcardTransactions(cart_id: $cartId) {\n    remainder_amount already_paid\n    transactions { name amount currency transaction_id }\n    available_payment_methods { title code }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Pay with a giftcard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Giftcard($cartId: String!, $id: String!, $number: String!, $pin: String!) {\n  buckarooProcessGiftcardTransaction(input: { cart_id: $cartId, giftcard_id: $id, card_number: $number, card_pin: $pin }) {\n    remainder_amount already_paid transaction { name amount currency transaction_id }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"id\": \"{{giftcard_id}}\",\n  \"number\": \"{{giftcard_number}}\",\n  \"pin\": \"{{giftcard_pin}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "giftcard_id: a giftcard code from buckaroo_additional of buckaroo_magento2_giftcards (e.g. boekenbon); card number and pin: Buckaroo giftcard test data."
+          },
+          "response": []
+        },
+        {
+          "name": "Pay with a voucher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Voucher($cartId: String!, $code: String!) {\n  buckarooProcessVoucherTransaction(input: { cart_id: $cartId, voucher_code: $code }) {\n    remainder_amount already_paid transaction { name amount currency transaction_id }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"code\": \"{{voucher_code}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. iDIN age verification",
+      "description": "Needs iDIN enabled in the Buckaroo settings (and an age-restricted product when iDIN is set per product).",
+      "item": [
+        {
+          "name": "iDIN state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const i = json.data && json.data.getBuckarooIdin; if (i && i.issuers && i.issuers[0]) pm.collectionVariables.set('idin_issuer', i.issuers[0].code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Idin($cartId: String!) {\n  getBuckarooIdin(cart_id: $cartId) { active verified issuers { name code } }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Start iDIN verification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const v = json.data && json.data.verifyBuckarooIdin; if (v) pm.collectionVariables.set('redirect_url', v.redirect);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation VerifyIdin($issuer: String!, $cartId: String!, $returnUrl: String!) {\n  verifyBuckarooIdin(input: { issuer: $issuer, cart_id: $cartId, return_url: $returnUrl }) { redirect }\n}\n",
+                "variables": "{\n  \"issuer\": \"{{idin_issuer}}\",\n  \"cartId\": \"{{cart_id}}\",\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Open redirect_url in a browser and finish the test bank; then \"iDIN state\" shows verified: true."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. Tokens (Hosted Fields, Click to Pay)",
+      "description": "Tokens for the Buckaroo front-end SDKs. The card data itself is entered in the SDK form, so placing these orders needs a front end.",
+      "item": [
+        {
+          "name": "Hosted Fields token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query HostedFields($cartId: String!) {\n  buckarooHostedFieldsToken(cart_id: $cartId, payment_method: \"buckaroo_magento2_creditcards\") { access_token expires_in issuers }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Hosted Fields token (Bancontact)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query HostedFields($cartId: String!) {\n  buckarooHostedFieldsToken(cart_id: $cartId, payment_method: \"buckaroo_magento2_mrcash\") { access_token expires_in issuers }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Needs Bancontact set to the Hosted Fields (client side) mode; otherwise the error code is BUCKAROO_CONFIGURATION."
+          },
+          "response": []
+        },
+        {
+          "name": "Click to Pay token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ClickToPay($cartId: String!) {\n  buckarooClickToPayToken(cart_id: $cartId) { access_token expires_in }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Express payments",
+      "description": "Express buttons on product and cart pages. iDEAL Fast Checkout runs fully from Postman; PayPal, Apple Pay and Google Pay need a token from their front-end SDK.",
+      "item": [
+        {
+          "name": "Create express cart (product page)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "pm.collectionVariables.set('express_cart_id', json.data.buckarooCreateExpressCart);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation { buckarooCreateExpressCart }\n",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "A separate cart for a product-page express button; the shopper's own cart is not touched. For a cart-page button, use cart_id instead of express_cart_id below."
+          },
+          "response": []
+        },
+        {
+          "name": "Add product to express cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation AddProduct($cartId: String!, $sku: String!) {\n  addProductsToCart(cartId: $cartId, cartItems: [{ sku: $sku, quantity: 1 }]) { user_errors { code message } cart { id } }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"sku\": \"{{sku}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "iDEAL Fast Checkout: set express address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ExpressAddress($cartId: String!) {\n  buckarooSetExpressAddress(input: { cart_id: $cartId, payment_method: \"buckaroo_magento2_ideal\" }) { cart { id email\n    items { uid product { sku name } quantity prices { row_total { value currency } } }\n    shipping_addresses {\n      firstname lastname street city postcode country { code }\n      selected_shipping_method { carrier_code method_code amount { value } }\n      available_shipping_methods { carrier_code method_code carrier_title method_title amount { value } }\n    }\n    billing_address { firstname lastname street city postcode country { code } }\n    selected_payment_method { code title }\n    prices {\n      grand_total { value currency }\n      buckaroo_fee { label amount_including_tax { value } }\n      buckaroo_already_paid { value }\n      buckaroo_remaining_amount { value }\n    } } }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{express_cart_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Placeholder address and a shipping method; the real address comes from the bank after payment."
+          },
+          "response": []
+        },
+        {
+          "name": "Guest e-mail on express cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Email($cartId: String!) {\n  setGuestEmailOnCart(input: { cart_id: $cartId, email: \"guest@example.com\" }) { cart { email } }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{express_cart_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Guests only: placeOrder needs an e-mail; the bank's e-mail replaces it after payment."
+          },
+          "response": []
+        },
+        {
+          "name": "iDEAL Fast Checkout: place order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_ideal\",\n    \"buckaroo_magento2_ideal\": {\n      \"issuer\": \"fastcheckout\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Pay on the test bank; afterwards the order has the name, address and e-mail chosen at the bank."
+          },
+          "response": []
+        },
+        {
+          "name": "PayPal Express: set express address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ExpressAddress($cartId: String!, $address: BuckarooExpressAddress) {\n  buckarooSetExpressAddress(input: { cart_id: $cartId, payment_method: \"buckaroo_magento2_paypal\", address: $address }) {\n    cart { shipping_addresses { available_shipping_methods { carrier_code method_code amount { value } } selected_shipping_method { carrier_code method_code } } prices { grand_total { value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"address\": {\n    \"country_code\": \"NL\",\n    \"postcode\": \"{{postcode}}\",\n    \"city\": \"{{city}}\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "What PayPal shares during the shipping change callback: country, postcode, city (and region)."
+          },
+          "response": []
+        },
+        {
+          "name": "Estimate shipping methods (wallet sheet)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Estimate($cartId: String!) {\n  estimateShippingMethods(input: { cart_id: $cartId, address: { country_code: NL, postcode: \"{{postcode}}\" } }) {\n    carrier_code method_code carrier_title amount { value }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{express_cart_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Core Magento 2.4.7+: used while the Apple Pay / Google Pay sheet is open."
+          },
+          "response": []
+        },
+        {
+          "name": "PayPal Express: place order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_paypal\",\n    \"buckaroo_magento2_paypal\": {\n      \"express_order_id\": \"{{paypal_order_id}}\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "paypal_order_id: the PayPal order id the Buckaroo PayPal SDK returns after the shopper approved the payment (needs a front end)."
+          },
+          "response": []
+        },
+        {
+          "name": "Apple Pay: place order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_applepay\",\n    \"buckaroo_magento2_applepay\": {\n      \"applepayTransaction\": \"{{applepay_transaction}}\",\n      \"applepayCardNetwork\": \"Visa\",\n      \"billingContact\": \"{{applepay_billing_contact}}\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Needs an Apple Pay token from a real Apple device (Safari). applepayTransaction = JSON.stringify({paymentData: payment.token.paymentData}). Set addresses, e-mail and shipping method on the cart first."
+          },
+          "response": []
+        },
+        {
+          "name": "Google Pay: place order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const o = json.data && json.data.placeOrder;",
+                  "if (o && o.orderV2) {",
+                  "  pm.collectionVariables.set('order_number', o.orderV2.number);",
+                  "  pm.collectionVariables.set('payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
+                  "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
+                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
+                  "}",
+                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_googlepay\",\n    \"buckaroo_magento2_googlepay\": {\n      \"googlepayPaymentData\": \"{{googlepay_payment_data}}\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Needs the Google Pay paymentData (JSON string) from the Google Pay sheet. Set addresses, e-mail and shipping method on the cart first."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://m249.plugins.buckaroo.io"
+    },
+    {
+      "key": "return_url",
+      "value": "https://m249.plugins.buckaroo.io/"
+    },
+    {
+      "key": "sku",
+      "value": "24-MB01"
+    },
+    {
+      "key": "email",
+      "value": "qa-graphql@example.com"
+    },
+    {
+      "key": "firstname",
+      "value": "Qa"
+    },
+    {
+      "key": "lastname",
+      "value": "Tester"
+    },
+    {
+      "key": "street",
+      "value": "Hoofdstraat 80"
+    },
+    {
+      "key": "city",
+      "value": "Heerenveen"
+    },
+    {
+      "key": "postcode",
+      "value": "8441ER"
+    },
+    {
+      "key": "country_code",
+      "value": "NL"
+    },
+    {
+      "key": "telephone",
+      "value": "0612345678"
+    },
+    {
+      "key": "customer_email",
+      "value": "qa-graphql+1@example.com"
+    },
+    {
+      "key": "customer_password",
+      "value": "Test1234!x"
+    },
+    {
+      "key": "customer_token",
+      "value": ""
+    },
+    {
+      "key": "cart_id",
+      "value": ""
+    },
+    {
+      "key": "express_cart_id",
+      "value": ""
+    },
+    {
+      "key": "carrier_code",
+      "value": ""
+    },
+    {
+      "key": "method_code",
+      "value": ""
+    },
+    {
+      "key": "order_number",
+      "value": ""
+    },
+    {
+      "key": "payment_token",
+      "value": ""
+    },
+    {
+      "key": "redirect_url",
+      "value": ""
+    },
+    {
+      "key": "idin_issuer",
+      "value": ""
+    },
+    {
+      "key": "giftcard_id",
+      "value": ""
+    },
+    {
+      "key": "giftcard_number",
+      "value": ""
+    },
+    {
+      "key": "giftcard_pin",
+      "value": ""
+    },
+    {
+      "key": "voucher_code",
+      "value": ""
+    },
+    {
+      "key": "hosted_fields_token",
+      "value": ""
+    },
+    {
+      "key": "clicktopay_transient_token",
+      "value": ""
+    },
+    {
+      "key": "paypal_order_id",
+      "value": ""
+    },
+    {
+      "key": "applepay_transaction",
+      "value": ""
+    },
+    {
+      "key": "applepay_billing_contact",
+      "value": ""
+    },
+    {
+      "key": "googlepay_payment_data",
+      "value": ""
+    }
+  ]
+}

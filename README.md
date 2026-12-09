@@ -73,6 +73,18 @@ php bin/magento cache:flush
 
 Payment methods are enabled and configured in the main plugin, under **Stores → Configuration → Sales → Buckaroo** in the Magento admin. This module only exposes them; it has no settings of its own.
 
+### Postman collection
+
+[`postman/Buckaroo-Magento2-GraphQL.postman_collection.json`](postman/Buckaroo-Magento2-GraphQL.postman_collection.json) has a request for every flow below. Import it in Postman, set the collection variable `base_url` to your store (and `return_url` to a URL on an allowed host), then run the folders in order:
+
+1. **Setup**: store check, optional customer account and login. With `customer_token` set, every request runs as that customer.
+2. **Cart**: create the cart, add a product, set the addresses, the guest e-mail and the shipping method, list the payment methods with their Buckaroo configuration.
+3. **Place order**: one request per payment method. It stores `order_number`, `payment_token` and `redirect_url`; open `redirect_url` in a browser to pay.
+4. **After payment**: `buckarooPaymentTransactionStatus` with the stored token.
+5. Giftcards and vouchers, iDIN, the Hosted Fields and Click to Pay tokens, and the express payments.
+
+Requests that need a token from a front-end SDK (Hosted Fields, Click to Pay, Apple Pay, Google Pay, PayPal Express) say so in their description.
+
 ### Listing the available payment methods
 
 Each Buckaroo method comes back with its checkout configuration under `buckaroo_additional` (the same values the Magento checkout uses: title, logo, test mode, and per method for example the card list, giftcards or the Apple Pay button settings). Lists of options such as cards come back in `values`:
