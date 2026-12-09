@@ -55,10 +55,14 @@ class ExpressAddress
         'postcode' => '00000',
         'telephone' => '000-000-0000',
         'email' => 'pending@paypal.customer',
+        'country_id' => null,
     ];
 
     /**
      * Placeholders of the plugin's iDEAL Fast Checkout flow (Model\Ideal\QuoteCreate)
+     *
+     * iDEAL is a Dutch payment method: like the plugin, its placeholder country is NL, not the store's default
+     * country (which may need a region, e.g. US when no default is configured).
      */
     private const IDEAL = [
         'firstname' => 'Guest',
@@ -68,6 +72,7 @@ class ExpressAddress
         'postcode' => '00000',
         'telephone' => '0000000000',
         'email' => 'guest@example.com',
+        'country_id' => 'NL',
     ];
 
     /**
@@ -152,7 +157,8 @@ class ExpressAddress
     {
         $countryId = strtoupper(trim((string)($input['country_code'] ?? '')));
         if ($countryId === '') {
-            $countryId = (string)$this->directoryHelper->getDefaultCountry($quote->getStoreId());
+            $countryId = $placeholders['country_id']
+                ?? (string)$this->directoryHelper->getDefaultCountry($quote->getStoreId());
         }
 
         $values = [

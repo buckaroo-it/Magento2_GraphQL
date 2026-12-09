@@ -113,8 +113,10 @@ class ExpressAddressTest extends TestCase
         $this->assertSame('flatrate_flatrate', $this->shipping->getData('shipping_method'));
     }
 
-    public function testIdealWithoutAddressUsesTheStoreCountryAndKeepsTheCustomerEmail(): void
+    public function testIdealWithoutAddressUsesTheNetherlandsAndKeepsTheCustomerEmail(): void
     {
+        // A store without a configured default country falls back to US, which needs a region
+        $this->defaultCountry = 'US';
         $this->quote->method('getCustomerEmail')->willReturn('shopper@example.com');
         $this->quote->expects($this->never())->method('setCustomerEmail');
         $this->shipping->setData('shipping_method', 'freeshipping_freeshipping');
@@ -130,6 +132,16 @@ class ExpressAddressTest extends TestCase
         $this->assertNull($this->shipping->getData('region_id'));
         // A selected method that is still offered is kept
         $this->assertSame('freeshipping_freeshipping', $this->shipping->getData('shipping_method'));
+    }
+
+    public function testPaypalWithoutCountryUsesTheStoreCountry(): void
+    {
+        $this->defaultCountry = 'BE';
+
+        $this->service()->apply($this->quote, 'buckaroo_magento2_paypal', ['postcode' => '1000']);
+
+        $this->assertSame('BE', $this->shipping->getData('country_id'));
+        $this->assertSame('1000', $this->shipping->getData('postcode'));
     }
 
     public function testAnUnknownRegionIsKeptAsText(): void
@@ -208,12 +220,17 @@ class ExpressAddressTest extends TestCase
         $this->assertSame('PayPal', $this->shipping->getData('firstname'));
     }
 
+    /**
+     * @var string
+     */
+    private $defaultCountry = 'NL';
+
     private function service(): ExpressAddress
     {
         $factory = $this->createMock(RegionFactory::class);
         $factory->method('create')->willReturn($this->region);
         $directory = $this->createMock(DirectoryHelper::class);
-        $directory->method('getDefaultCountry')->with(1)->willReturn('NL');
+        $directory->method('getDefaultCountry')->with(1)->willReturn($this->defaultCountry);
 
         return new ExpressAddress($this->cartRepository, $factory, $directory);
     }
