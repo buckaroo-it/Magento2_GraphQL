@@ -73,6 +73,21 @@ php bin/magento cache:flush
 
 Payment methods are enabled and configured in the main plugin, under **Stores → Configuration → Sales → Buckaroo** in the Magento admin. This module only exposes them; it has no settings of its own.
 
+### Postman collection
+
+[`postman/Buckaroo-Magento2-GraphQL.postman_collection.json`](postman/Buckaroo-Magento2-GraphQL.postman_collection.json) has a request for every flow below. Import it in Postman together with [`postman/Buckaroo-Magento2-GraphQL.postman_environment.json`](postman/Buckaroo-Magento2-GraphQL.postman_environment.json), and set `base_url` to your store and `return_url` to a URL on an allowed host. The requests store what the next one needs (`cart_id`, `bk_order_number`, `bk_payment_token`, `redirect_url`, ...).
+
+A checkout runs like this:
+
+- **0. Setup** (customers only): create an account and log in. With `customer_token` set, every request runs as that customer; "Customer logout" goes back to guest.
+- **1. Cart**: "Create guest cart" (or "Customer cart") → "Add product" → "Set addresses" → "Set guest e-mail" (guests only) → "Set shipping method". The other requests in this folder show the payment methods with their Buckaroo configuration, the cart and the payment fee.
+- **2. Place order**: run one request, for the payment method you test. Open `redirect_url` in a browser to pay.
+- **3. After payment**: `buckarooPaymentTransactionStatus` with the stored token.
+
+The other folders are separate flows on the cart from folder 1: **4. Giftcards and vouchers**, **5. iDIN age verification** and **6. Tokens** (Hosted Fields, Click to Pay). **7. Express payments** has three subfolders (iDEAL Fast Checkout, PayPal Express, Apple Pay and Google Pay), each starting with its own express cart. Requests that need a token from a front-end SDK are skipped until the token variable is set.
+
+Requests that need a token from a front-end SDK (Hosted Fields, Click to Pay, Apple Pay, Google Pay, PayPal Express) say so in their description.
+
 ### Listing the available payment methods
 
 Each Buckaroo method comes back with its checkout configuration under `buckaroo_additional` (the same values the Magento checkout uses: title, logo, test mode, and per method for example the card list, giftcards or the Apple Pay button settings). Lists of options such as cards come back in `values`:
@@ -320,7 +335,7 @@ mutation {
 ```
 
 > [!NOTE]
-> iDEAL Fast Checkout: plugin 2.x does not yet write the address the shopper chose at the bank to the order, so the order keeps the placeholder address. This also affects the Magento storefront and will be fixed in a plugin release.
+> iDEAL Fast Checkout: after payment, the plugin (2.8.0 and later) writes the name, address and e-mail the shopper chose at the bank to the order. A customer order keeps the account e-mail and name.
 
 The plugin's checks still apply: iDIN age verification, product stock and options (by `addProductsToCart`), and the method's availability for the cart.
 
