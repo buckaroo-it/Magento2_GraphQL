@@ -12,7 +12,13 @@
         "type": "text/javascript",
         "exec": [
           "const token = pm.variables.get('customer_token');",
-          "if (token) { pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + token }); }"
+          "if (token) { pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + token }); }",
+          "// Without return_url, placeOrder gets no buckaroo_return_url (the URL from setBuckarooReturnUrl or the store setting is used)",
+          "const gq = pm.request.body && pm.request.body.graphql;",
+          "if (gq && gq.query && gq.query.includes('placeOrder') && !pm.variables.get('return_url') && gq.variables && gq.variables.includes('{{return_url}}')) {",
+          "  const v = JSON.parse(gq.variables); delete v.returnUrl;",
+          "  pm.request.body.update({ mode: 'graphql', graphql: { query: gq.query, variables: JSON.stringify(v) } });",
+          "}"
         ]
       }
     }
@@ -30,7 +36,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -73,7 +79,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -116,7 +122,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "if (json.data && json.data.generateCustomerToken) setVar('customer_token', json.data.generateCustomerToken.token);"
@@ -160,7 +166,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "setVar('customer_token', '');"
@@ -210,7 +216,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "setVar('cart_id', json.data.createGuestCart.cart.id);"
@@ -254,7 +260,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "setVar('cart_id', json.data.customerCart.id);"
@@ -298,7 +304,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "pm.test('no user errors', () => pm.expect(json.data.addProductsToCart.user_errors).to.eql([]));"
@@ -342,7 +348,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const m = json.data && json.data.setShippingAddressesOnCart.cart.shipping_addresses[0].available_shipping_methods[0];",
@@ -387,7 +393,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -430,7 +436,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -473,7 +479,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -509,6 +515,49 @@
           "response": []
         },
         {
+          "name": "Set return URL (deprecated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ReturnUrl($cartId: String!, $returnUrl: String!) {\n  setBuckarooReturnUrl(input: { cart_id: $cartId, return_url: $returnUrl }) { success }\n}\n",
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"returnUrl\": \"{{legacy_return_url}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Deprecated: send buckaroo_return_url with placeOrder instead. To test it, run it (with legacy_return_url) before placing the order and clear return_url: the place-order requests then send no buckaroo_return_url, so this URL is used."
+          },
+          "response": []
+        },
+        {
           "name": "View cart",
           "event": [
             {
@@ -516,7 +565,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -559,7 +608,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -608,7 +657,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -662,7 +711,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -712,11 +761,21 @@
           "name": "Credit cards (Hosted Fields)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const missing = [\"hosted_fields_token\"].filter((k) => !pm.variables.get(k));",
+                  "if (missing.length) { console.warn('Not sent: set ' + missing.join(', ') + ' first (see the description)'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('hosted_fields_token is set (see the description)', () => pm.expect(pm.variables.get('hosted_fields_token')).to.not.be.empty);",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
@@ -747,7 +806,7 @@
               "mode": "graphql",
               "graphql": {
                 "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
-                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_creditcards\",\n    \"buckaroo_magento2_creditcards\": {\n      \"customer_encrypteddata\": \"{{hosted_fields_token}}\",\n      \"customer_creditcardcompany\": \"visa\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_creditcards\",\n    \"buckaroo_magento2_creditcards\": {\n      \"customer_encrypteddata\": \"{{hosted_fields_token}}\",\n      \"customer_creditcardcompany\": \"{{hosted_fields_card}}\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
               }
             },
             "url": {
@@ -759,7 +818,7 @@
                 "graphql"
               ]
             },
-            "description": "Needs the encrypted card data from the Buckaroo Hosted Fields form (front end), using the token from \"6. Tokens\". Put it in hosted_fields_token."
+            "description": "Needs the encrypted card data from the Buckaroo Hosted Fields form (front end), using the token from \"6. Tokens\". Put it in hosted_fields_token, and the card service the SDK reports (getService(), e.g. visa) in hosted_fields_card."
           },
           "response": []
         },
@@ -771,7 +830,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -825,7 +884,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -879,7 +938,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -933,7 +992,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -987,7 +1046,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1041,7 +1100,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1095,7 +1154,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1149,7 +1208,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1203,7 +1262,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1257,7 +1316,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1311,7 +1370,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1365,7 +1424,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1419,7 +1478,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1473,7 +1532,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1527,7 +1586,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1581,7 +1640,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1631,11 +1690,21 @@
           "name": "Click to Pay",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const missing = [\"clicktopay_transient_token\"].filter((k) => !pm.variables.get(k));",
+                  "if (missing.length) { console.warn('Not sent: set ' + missing.join(', ') + ' first (see the description)'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('clicktopay_transient_token is set (see the description)', () => pm.expect(pm.variables.get('clicktopay_transient_token')).to.not.be.empty);",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
@@ -1690,7 +1759,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1744,7 +1813,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1798,7 +1867,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1852,7 +1921,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1906,7 +1975,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -1960,7 +2029,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -2014,7 +2083,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -2068,7 +2137,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -2122,7 +2191,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -2176,7 +2245,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -2230,7 +2299,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -2284,7 +2353,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -2338,7 +2407,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -2392,7 +2461,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -2446,7 +2515,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const o = json.data && json.data.placeOrder;",
@@ -2506,7 +2575,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const s = json.data && json.data.buckarooPaymentTransactionStatus; if (s && s.cart_id) setVar('cart_id', s.cart_id);"
@@ -2550,7 +2619,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2584,49 +2653,6 @@
             "description": "Customer orders only (needs \"Customer login\")."
           },
           "response": []
-        },
-        {
-          "name": "Set return URL (deprecated)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
-                  "const json = pm.response.json();",
-                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "mutation ReturnUrl($cartId: String!, $returnUrl: String!) {\n  setBuckarooReturnUrl(input: { cart_id: $cartId, return_url: $returnUrl }) { success }\n}\n",
-                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"returnUrl\": \"{{return_url}}\"\n}"
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/graphql",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "graphql"
-              ]
-            },
-            "description": "Deprecated: send buckaroo_return_url with placeOrder instead (all place-order requests do). Kept for front ends built on 1.x; run it before placing the order."
-          },
-          "response": []
         }
       ]
     },
@@ -2642,7 +2668,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2685,7 +2711,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2728,7 +2754,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2777,7 +2803,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const i = json.data && json.data.getBuckarooIdin; if (i && i.issuers && i.issuers[0]) setVar('idin_issuer', i.issuers[0].code);"
@@ -2821,7 +2847,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "const v = json.data && json.data.verifyBuckarooIdin; if (v) setVar('redirect_url', v.redirect);"
@@ -2871,7 +2897,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2914,7 +2940,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -2957,7 +2983,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
@@ -3010,7 +3036,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "setVar('express_cart_id', json.data.buckarooCreateExpressCart);"
@@ -3054,9 +3080,10 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
-                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                      "pm.test('no user errors', () => pm.expect(json.data.addProductsToCart.user_errors).to.eql([]));"
                     ]
                   }
                 }
@@ -3097,7 +3124,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3140,7 +3167,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3183,7 +3210,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "const o = json.data && json.data.placeOrder;",
@@ -3243,7 +3270,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "setVar('express_cart_id', json.data.buckarooCreateExpressCart);"
@@ -3287,9 +3314,10 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
-                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                      "pm.test('no user errors', () => pm.expect(json.data.addProductsToCart.user_errors).to.eql([]));"
                     ]
                   }
                 }
@@ -3330,7 +3358,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "const a = json.data && json.data.buckarooSetExpressAddress && json.data.buckarooSetExpressAddress.cart.shipping_addresses[0];",
@@ -3376,7 +3404,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3419,7 +3447,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3458,11 +3486,21 @@
               "name": "PayPal Express: place order",
               "event": [
                 {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const missing = [\"paypal_order_id\"].filter((k) => !pm.variables.get(k));",
+                      "if (missing.length) { console.warn('Not sent: set ' + missing.join(', ') + ' first (see the description)'); pm.execution.skipRequest(); }"
+                    ]
+                  }
+                },
+                {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('paypal_order_id is set (see the description)', () => pm.expect(pm.variables.get('paypal_order_id')).to.not.be.empty);",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
@@ -3523,7 +3561,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "setVar('express_cart_id', json.data.buckarooCreateExpressCart);"
@@ -3567,9 +3605,10 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
-                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                      "pm.test('no user errors', () => pm.expect(json.data.addProductsToCart.user_errors).to.eql([]));"
                     ]
                   }
                 }
@@ -3610,7 +3649,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                       "const m = json.data && json.data.estimateShippingMethods[0];",
@@ -3630,8 +3669,8 @@
                 "body": {
                   "mode": "graphql",
                   "graphql": {
-                    "query": "mutation Estimate($cartId: String!, $postcode: String!) {\n  estimateShippingMethods(input: { cart_id: $cartId, address: { country_code: NL, postcode: $postcode } }) {\n    carrier_code method_code carrier_title amount { value }\n  }\n}\n",
-                    "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"postcode\": \"{{postcode}}\"\n}"
+                    "query": "mutation Estimate($cartId: String!, $country: CountryCodeEnum!, $postcode: String!) {\n  estimateShippingMethods(input: { cart_id: $cartId, address: { country_code: $country, postcode: $postcode } }) {\n    carrier_code method_code carrier_title amount { value }\n  }\n}\n",
+                    "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"country\": \"{{country_code}}\",\n  \"postcode\": \"{{postcode}}\"\n}"
                   }
                 },
                 "url": {
@@ -3655,7 +3694,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3698,7 +3737,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3741,7 +3780,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                     ]
@@ -3784,6 +3823,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const missing = [\"applepay_transaction\"].filter((k) => !pm.variables.get(k));",
+                      "if (missing.length) { console.warn('Not sent: set ' + missing.join(', ') + ' first (see the description)'); pm.execution.skipRequest(); }",
                       "const raw = [\"applepay_transaction\", \"applepay_billing_contact\"];",
                       "const body = pm.request.body.graphql;",
                       "const vars = JSON.parse(body.variables);",
@@ -3800,7 +3841,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('applepay_transaction is set (see the description)', () => pm.expect(pm.variables.get('applepay_transaction')).to.not.be.empty);",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
@@ -3831,7 +3872,7 @@
                   "mode": "graphql",
                   "graphql": {
                     "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
-                    "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_applepay\",\n    \"buckaroo_magento2_applepay\": {\n      \"applepayTransaction\": \"{{applepay_transaction}}\",\n      \"applepayCardNetwork\": \"Visa\",\n      \"billingContact\": \"{{applepay_billing_contact}}\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
+                    "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_applepay\",\n    \"buckaroo_magento2_applepay\": {\n      \"applepayTransaction\": \"{{applepay_transaction}}\",\n      \"applepayCardNetwork\": \"{{applepay_card_network}}\",\n      \"billingContact\": \"{{applepay_billing_contact}}\"\n    }\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
                   }
                 },
                 "url": {
@@ -3843,7 +3884,7 @@
                     "graphql"
                   ]
                 },
-                "description": "Needs an Apple Pay token from a real Apple device (Safari). Paste the JSON as is into applepay_transaction ({\"paymentData\": {...}}, i.e. JSON.stringify({paymentData: payment.token.paymentData})) and applepay_billing_contact; the pre-request script escapes it."
+                "description": "Needs an Apple Pay token from a real Apple device (Safari). Paste the JSON as is into applepay_transaction ({\"paymentData\": {...}}, i.e. JSON.stringify({paymentData: payment.token.paymentData})) and applepay_billing_contact, and payment.token.paymentMethod.network (e.g. Visa) into applepay_card_network; the pre-request script escapes the JSON."
               },
               "response": []
             },
@@ -3855,6 +3896,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const missing = [\"googlepay_payment_data\"].filter((k) => !pm.variables.get(k));",
+                      "if (missing.length) { console.warn('Not sent: set ' + missing.join(', ') + ' first (see the description)'); pm.execution.skipRequest(); }",
                       "const raw = [\"googlepay_payment_data\"];",
                       "const body = pm.request.body.graphql;",
                       "const vars = JSON.parse(body.variables);",
@@ -3871,7 +3914,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const setVar = (k, v) => { pm.collectionVariables.set(k, v); if (pm.environment.name) { pm.environment.set(k, v); } };",
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                       "const json = pm.response.json();",
                       "pm.test('googlepay_payment_data is set (see the description)', () => pm.expect(pm.variables.get('googlepay_payment_data')).to.not.be.empty);",
                       "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
@@ -3930,6 +3973,10 @@
     },
     {
       "key": "return_url",
+      "value": "https://your-store.example.com/checkout/result"
+    },
+    {
+      "key": "legacy_return_url",
       "value": "https://your-store.example.com/checkout/result"
     },
     {
@@ -4031,6 +4078,14 @@
     {
       "key": "hosted_fields_token",
       "value": ""
+    },
+    {
+      "key": "hosted_fields_card",
+      "value": "visa"
+    },
+    {
+      "key": "applepay_card_network",
+      "value": "Visa"
     },
     {
       "key": "clicktopay_transient_token",

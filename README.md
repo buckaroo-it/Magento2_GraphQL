@@ -84,7 +84,7 @@ A checkout runs like this:
 - **2. Place order**: run one request, for the payment method you test. Open `redirect_url` in a browser to pay.
 - **3. After payment**: `buckarooPaymentTransactionStatus` with the stored token.
 
-The other folders are separate flows on the cart from folder 1: **4. Giftcards and vouchers**, **5. iDIN age verification** and **6. Tokens** (Hosted Fields, Click to Pay). **7. Express payments** has a subfolder per express method, each starting with its own express cart.
+The other folders are separate flows on the cart from folder 1: **4. Giftcards and vouchers**, **5. iDIN age verification** and **6. Tokens** (Hosted Fields, Click to Pay). **7. Express payments** has three subfolders (iDEAL Fast Checkout, PayPal Express, Apple Pay and Google Pay), each starting with its own express cart. Requests that need a token from a front-end SDK are skipped until the token variable is set.
 
 Requests that need a token from a front-end SDK (Hosted Fields, Click to Pay, Apple Pay, Google Pay, PayPal Express) say so in their description.
 
