@@ -26,6 +26,7 @@ namespace Buckaroo\Magento2Graphql\Test\Unit\Model\Express;
 
 use Buckaroo\Magento2Graphql\Model\Express\ExpressAddress;
 use Magento\Directory\Helper\Data as DirectoryHelper;
+use Magento\Directory\Model\AllowedCountries;
 use Magento\Directory\Model\Region;
 use Magento\Directory\Model\RegionFactory;
 use Magento\Quote\Api\CartRepositoryInterface;
@@ -134,6 +135,16 @@ class ExpressAddressTest extends TestCase
         $this->assertSame('freeshipping_freeshipping', $this->shipping->getData('shipping_method'));
     }
 
+    public function testIdealUsesTheStoreCountryWhenTheStoreDoesNotAllowTheNetherlands(): void
+    {
+        $this->defaultCountry = 'BE';
+        $this->allowedCountries = ['BE', 'DE'];
+
+        $this->service()->apply($this->quote, 'buckaroo_magento2_ideal', []);
+
+        $this->assertSame('BE', $this->shipping->getData('country_id'));
+    }
+
     public function testPaypalWithoutCountryUsesTheStoreCountry(): void
     {
         $this->defaultCountry = 'BE';
@@ -225,6 +236,11 @@ class ExpressAddressTest extends TestCase
      */
     private $defaultCountry = 'NL';
 
+    /**
+     * @var string[]
+     */
+    private $allowedCountries = ['BE', 'DE', 'NL', 'US'];
+
     private function service(): ExpressAddress
     {
         $factory = $this->createMock(RegionFactory::class);
@@ -232,7 +248,10 @@ class ExpressAddressTest extends TestCase
         $directory = $this->createMock(DirectoryHelper::class);
         $directory->method('getDefaultCountry')->with(1)->willReturn($this->defaultCountry);
 
-        return new ExpressAddress($this->cartRepository, $factory, $directory);
+        $allowed = $this->createMock(AllowedCountries::class);
+        $allowed->method('getAllowedCountries')->with('store', 1)->willReturn($this->allowedCountries);
+
+        return new ExpressAddress($this->cartRepository, $factory, $directory, $allowed);
     }
 
     /**

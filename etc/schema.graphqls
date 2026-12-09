@@ -315,7 +315,7 @@ input BuckarooExpressAddressInput {
 }
 
 input BuckarooExpressAddress {
-    country_code: String @doc(description: "Two-letter country code; default is the store's default country")
+    country_code: String @doc(description: "Two-letter country code; default is NL for iDEAL Fast Checkout when the store allows it, otherwise the store's default country")
     postcode: String
     city: String
     region: String @doc(description: "Region code or name, e.g. CA")
