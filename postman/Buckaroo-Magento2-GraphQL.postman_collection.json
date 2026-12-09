@@ -604,7 +604,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -654,7 +657,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -704,7 +710,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -754,7 +763,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -804,7 +816,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -854,7 +869,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -904,7 +922,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -954,7 +975,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1004,7 +1028,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1054,7 +1081,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1104,7 +1134,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1154,7 +1187,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1204,7 +1240,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1254,7 +1293,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1304,7 +1346,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1354,7 +1399,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1404,7 +1452,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1454,7 +1505,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1504,7 +1558,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1554,7 +1611,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1604,7 +1664,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1654,7 +1717,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1704,7 +1770,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1754,7 +1823,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1804,7 +1876,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1854,7 +1929,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1904,7 +1982,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -1954,7 +2035,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -2004,7 +2088,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -2676,7 +2763,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -2810,7 +2900,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -2860,7 +2953,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
@@ -2910,7 +3006,10 @@
                   "  pm.collectionVariables.set('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
                   "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
                   "}",
-                  "pm.test('placeOrder returned no errors', () => pm.expect(o && o.errors, JSON.stringify((o && o.errors) || json.errors)).to.eql([]));"
+                  "pm.test('order placed', () => {",
+                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
+                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
+                  "});"
                 ]
               }
             }
