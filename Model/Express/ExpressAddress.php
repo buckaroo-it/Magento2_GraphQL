@@ -25,10 +25,12 @@ namespace Buckaroo\Magento2Graphql\Model\Express;
 
 use Buckaroo\Magento2\Model\ConfigProvider\Method\Paypal;
 use Magento\Directory\Helper\Data as DirectoryHelper;
+use Magento\Directory\Model\AllowedCountries;
 use Magento\Directory\Model\RegionFactory;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Address;
+use Magento\Store\Model\ScopeInterface;
 
 /**
  * Address of a cart paid with an express method that returns the shopper's address only after payment
@@ -55,10 +57,14 @@ class ExpressAddress
         'postcode' => '00000',
         'telephone' => '000-000-0000',
         'email' => 'pending@paypal.customer',
+        'country_id' => null,
     ];
 
     /**
      * Placeholders of the plugin's iDEAL Fast Checkout flow (Model\Ideal\QuoteCreate)
+     *
+     * iDEAL is a Dutch payment method: like the plugin, its placeholder country is NL when the store allows it, not
+     * the store's default country (which may need a region, e.g. US when no default is configured).
      */
     private const IDEAL = [
         'firstname' => 'Guest',
@@ -68,6 +74,7 @@ class ExpressAddress
         'postcode' => '00000',
         'telephone' => '0000000000',
         'email' => 'guest@example.com',
+        'country_id' => 'NL',
     ];
 
     /**
@@ -86,18 +93,26 @@ class ExpressAddress
     private DirectoryHelper $directoryHelper;
 
     /**
+     * @var AllowedCountries
+     */
+    private AllowedCountries $allowedCountries;
+
+    /**
      * @param CartRepositoryInterface $cartRepository
      * @param RegionFactory $regionFactory
      * @param DirectoryHelper $directoryHelper
+     * @param AllowedCountries $allowedCountries
      */
     public function __construct(
         CartRepositoryInterface $cartRepository,
         RegionFactory $regionFactory,
-        DirectoryHelper $directoryHelper
+        DirectoryHelper $directoryHelper,
+        AllowedCountries $allowedCountries
     ) {
         $this->cartRepository = $cartRepository;
         $this->regionFactory = $regionFactory;
         $this->directoryHelper = $directoryHelper;
+        $this->allowedCountries = $allowedCountries;
     }
 
     /**
@@ -140,6 +155,28 @@ class ExpressAddress
     }
 
     /**
+     * Country of the placeholder address: the method's own country when the store allows it, else the store default
+     *
+     * @param Quote $quote
+     * @param string|null $methodCountry
+     *
+     * @return string
+     */
+    private function placeholderCountry(Quote $quote, ?string $methodCountry): string
+    {
+        $storeId = $quote->getStoreId();
+        if ($methodCountry !== null && in_array(
+            $methodCountry,
+            $this->allowedCountries->getAllowedCountries(ScopeInterface::SCOPE_STORE, $storeId),
+            true
+        )) {
+            return $methodCountry;
+        }
+
+        return (string)$this->directoryHelper->getDefaultCountry($storeId);
+    }
+
+    /**
      * Address values: what the shopper shared, placeholders for the rest
      *
      * @param Quote $quote
@@ -152,7 +189,7 @@ class ExpressAddress
     {
         $countryId = strtoupper(trim((string)($input['country_code'] ?? '')));
         if ($countryId === '') {
-            $countryId = (string)$this->directoryHelper->getDefaultCountry($quote->getStoreId());
+            $countryId = $this->placeholderCountry($quote, $placeholders['country_id']);
         }
 
         $values = [

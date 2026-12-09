@@ -294,7 +294,7 @@ mutation {
 
 1. Call `buckarooSetExpressAddress` with what the shopper has shared:
    - PayPal: country, postcode, city and region from `onShippingChange`.
-   - iDEAL Fast Checkout: nothing. An address the cart already has is kept (for example a customer's default address set with `setShippingAddressesOnCart`); otherwise the store's default country is used.
+   - iDEAL Fast Checkout: nothing. An address the cart already has is kept (for example a customer's default address set with `setShippingAddressesOnCart`); otherwise the placeholder address gets NL as its country (the store's default country when the store does not allow NL).
 
    The mutation fills the rest with the same placeholders as the plugin's express buttons, selects a shipping method (the current one when it is still offered, otherwise the first) and returns the cart. Read the totals from `prices`, and change the method with `setShippingMethodsOnCart` if the shopper picks another one. On the cart page this replaces the addresses of the shopper's cart: when the shopper cancels the express payment, set their address again before the normal checkout.
 2. After the shopper approves, pay with `setPaymentMethodOnCart` and `placeOrder`:
