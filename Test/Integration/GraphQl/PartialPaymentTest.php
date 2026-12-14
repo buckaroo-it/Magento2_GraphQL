@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace Buckaroo\Magento2Graphql\Test\Integration\GraphQl;
 
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
 use Buckaroo\Magento2Graphql\Test\Integration\Fake\BuckarooResponses;
 use Magento\Catalog\Test\Fixture\Product as ProductFixture;
 use Magento\Checkout\Test\Fixture\SetBillingAddress;
@@ -134,7 +135,7 @@ class PartialPaymentTest extends GraphQlTestCase
             'pin' => '1234',
         ]);
 
-        $this->assertNotEmpty($result['errors'] ?? null);
+        $this->assertSame(ErrorCode::PAYMENT_REJECTED, $this->errorCode($result));
         $this->assertSame([], $this->buckaroo->requests);
     }
 
@@ -162,7 +163,8 @@ class PartialPaymentTest extends GraphQlTestCase
 
         $result = $this->graphQl(self::VOUCHER, ['cartId' => $cartId, 'code' => 'UNKNOWN']);
 
-        $this->assertNotEmpty($result['errors'] ?? null);
+        // A decline, not a failure to process Buckaroo's answer (that would be BUCKAROO_UNKNOWN)
+        $this->assertSame(ErrorCode::PAYMENT_REJECTED, $this->errorCode($result));
         $this->assertCount(1, $this->buckaroo->requests);
 
         $list = $this->graphQlData(

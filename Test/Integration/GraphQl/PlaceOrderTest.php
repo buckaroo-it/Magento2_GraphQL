@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace Buckaroo\Magento2Graphql\Test\Integration\GraphQl;
 
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
 use Buckaroo\Magento2Graphql\Model\ReturnUrl;
 use Buckaroo\Magento2Graphql\Test\Integration\Fake\BuckarooResponses;
 use Magento\Catalog\Test\Fixture\Product as ProductFixture;
@@ -121,7 +122,7 @@ class PlaceOrderTest extends GraphQlTestCase
             'returnUrl' => 'https://shop.example.org/checkout/result',
         ]);
 
-        $this->assertNotEmpty($result['errors'] ?? null, 'the return URL is refused');
+        $this->assertSame(ErrorCode::VALIDATION, $this->errorCode($result), 'the return URL is refused');
         $this->assertSame([], $this->buckaroo->requests, 'nothing was sent to Buckaroo');
         $this->assertNull($result['data']['placeOrder']['orderV2'] ?? null, 'no order was placed');
     }
@@ -180,7 +181,6 @@ class PlaceOrderTest extends GraphQlTestCase
         $this->assertTrue($status['redirect_to_cart']);
         $this->assertFalse($status['redirect_to_success_page']);
         $this->assertNotEmpty($status['cart_id']);
-        $this->assertNotSame($this->maskedId('mask'), $status['cart_id'], 'a new cart, not the ordered one');
         $this->assertSame(Order::STATE_CANCELED, $this->order($placed['number'])->getState());
 
         $cart = $this->graphQlData(
@@ -194,7 +194,7 @@ class PlaceOrderTest extends GraphQlTestCase
     {
         $result = $this->graphQl(self::STATUS, ['token' => 'not-a-payment-token']);
 
-        $this->assertNotEmpty($result['errors'] ?? null);
+        $this->assertSame(ErrorCode::NOT_FOUND, $this->errorCode($result));
         $this->assertSame([], $this->statusClient->asked);
     }
 

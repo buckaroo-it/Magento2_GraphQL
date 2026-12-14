@@ -526,7 +526,7 @@ Found a security issue? Please report it privately to [support@buckaroo.nl](mail
 
 ### Running the tests
 
-Every pull request runs the [CI workflow](.github/workflows/ci.yml). It builds a Magento shop with the latest plugin 2.x and this module, runs `setup:di:compile`, the unit tests, PHPCS, PHPMD and PHPStan, and runs the integration tests against MySQL and OpenSearch. The same scripts work locally:
+Every pull request runs the [CI workflow](.github/workflows/ci.yml). It builds a Magento shop with the plugin's `develop` branch (the coming 2.8.0) and this module, runs `setup:di:compile`, the unit tests, PHPCS, PHPMD and PHPStan, and runs the integration tests against MySQL and OpenSearch. The same scripts work locally:
 
 ```bash
 # Build a shop in ../magento and compile it

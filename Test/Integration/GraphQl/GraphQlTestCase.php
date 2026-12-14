@@ -176,6 +176,17 @@ abstract class GraphQlTestCase extends TestCase
     }
 
     /**
+     * The Buckaroo error code of the first error of a GraphQL response
+     *
+     * @param array $result
+     * @return string|null
+     */
+    protected function errorCode(array $result): ?string
+    {
+        return $result['errors'][0]['extensions']['code'] ?? null;
+    }
+
+    /**
      * The masked id of a cart created by a QuoteIdMask fixture
      *
      * @param string $name
