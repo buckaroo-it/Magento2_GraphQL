@@ -46,4 +46,10 @@ return [
     'install' => ['date' => 'Thu, 01 Jan 2026 00:00:00 +0000'],
 ];
 PHP
-bin/magento setup:di:compile
+# A class of the plugin that this module uses but that no longer exists fails here.
+# Some of those errors are only written to the shop's log, so show it.
+if ! bin/magento setup:di:compile; then
+    echo "setup:di:compile failed; var/log/system.log:" >&2
+    tail -n 30 var/log/system.log >&2 || true
+    exit 1
+fi

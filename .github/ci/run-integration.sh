@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Runs this module's integration tests in a shop built by build-magento.sh.
+# Usage: run-integration.sh <shop dir>
+# DB_HOST, DB_USER, DB_PASSWORD, DB_NAME: an empty MySQL/MariaDB database. SEARCH_HOST, SEARCH_PORT: OpenSearch.
+# The Magento test framework installs a fresh shop into that database before the tests.
+set -euo pipefail
+
+SHOP_DIR="$(cd "$1" && pwd)"
+cd "$SHOP_DIR/dev/tests/integration"
+
+cat > etc/install-config-mysql.php <<PHP
+<?php
+return [
+    'db-host' => '${DB_HOST:-127.0.0.1}',
+    'db-user' => '${DB_USER:-root}',
+    'db-password' => '${DB_PASSWORD:-root}',
+    'db-name' => '${DB_NAME:-magento_integration_tests}',
+    'db-prefix' => '',
+    'backend-frontname' => 'backend',
+    'search-engine' => 'opensearch',
+    'opensearch-host' => '${SEARCH_HOST:-127.0.0.1}',
+    'opensearch-port' => ${SEARCH_PORT:-9200},
+    'admin-user' => \Magento\TestFramework\Bootstrap::ADMIN_NAME,
+    'admin-password' => \Magento\TestFramework\Bootstrap::ADMIN_PASSWORD,
+    'admin-email' => \Magento\TestFramework\Bootstrap::ADMIN_EMAIL,
+    'admin-firstname' => \Magento\TestFramework\Bootstrap::ADMIN_FIRSTNAME,
+    'admin-lastname' => \Magento\TestFramework\Bootstrap::ADMIN_LASTNAME,
+    'disable-modules' => 'Magento_TwoFactorAuth,Magento_AdminAdobeImsTwoFactorAuth',
+];
+PHP
+
+php -d memory_limit=-1 ../../../vendor/bin/phpunit -c phpunit.xml.dist \
+    ../../../vendor/buckaroo/magento2graphql/Test/Integration

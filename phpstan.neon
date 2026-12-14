@@ -43,6 +43,8 @@ parameters:
         - '#but return statement is missing#'
         # PHPUnit 12.4+ attribute, not in every PHPUnit version Magento brings
         - '#Attribute class PHPUnit\\Framework\\Attributes\\AllowMockObjectsWithoutExpectations does not exist#'
+        # DataFixture is declared IS_REPEATABLE; PHPStan 1.12 does not read that flag from it
+        - '#Attribute class Magento\\TestFramework\\Fixture\\DataFixture is not repeatable#'
 
 
 services:

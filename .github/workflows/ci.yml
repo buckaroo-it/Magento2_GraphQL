@@ -87,3 +87,70 @@ jobs:
         if: matrix.static
         working-directory: ${{ env.SHOP_DIR }}
         run: vendor/bin/phpstan analyse -c "$GITHUB_WORKSPACE/phpstan.neon" --no-progress "$GITHUB_WORKSPACE"
+
+  integration:
+    name: Integration tests, Magento ${{ matrix.magento }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { magento: '2.4.7', php: '8.1' }
+          - { magento: '2.4.9', php: '8.5' }
+    services:
+      mysql:
+        # 8.0 is accepted by every supported Magento version
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: magento_integration_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -proot" --health-interval=10s --health-timeout=5s --health-retries=10
+      opensearch:
+        image: opensearchproject/opensearch:2.19.2
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: 'true'
+          DISABLE_INSTALL_DEMO_CONFIG: 'true'
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd="curl -fs http://localhost:9200/_cluster/health" --health-interval=10s --health-timeout=5s --health-retries=20
+    env:
+      SHOP_DIR: ${{ github.workspace }}/../magento
+      PLUGIN_REF: ${{ github.event.inputs.plugin_ref || 'develop' }}
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: magento_integration_tests
+      SEARCH_HOST: 127.0.0.1
+      SEARCH_PORT: 9200
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, ctype, curl, dom, gd, hash, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xsl, zip
+          tools: composer:v2
+          coverage: none
+          ini-values: memory_limit=-1
+
+      - name: Cache Composer packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ matrix.magento }}-${{ matrix.php }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ matrix.magento }}-${{ matrix.php }}-
+
+      - name: Build Magento with the plugin and this module
+        run: bash .github/ci/build-magento.sh "${{ matrix.magento }}" . "$SHOP_DIR"
+
+      - name: Integration tests (Buckaroo calls answered by fakes)
+        run: bash .github/ci/run-integration.sh "$SHOP_DIR"
