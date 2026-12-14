@@ -28,8 +28,8 @@ class Configuration
     /**
      * XPATHs to configuration values for buckaroo_magento2_graphql
      */
-    const XPATH_GRAPHQL_OVERRIDE_ENABLED = 'buckaroo_magento2_graphql/configuration/override_enabled';
-    const XPATH_GRAPHQL_STATIC_PUSH_URL = 'buckaroo_magento2_graphql/configuration/static_push_url';
+    public const XPATH_GRAPHQL_OVERRIDE_ENABLED = 'buckaroo_magento2_graphql/configuration/override_enabled';
+    public const XPATH_GRAPHQL_STATIC_PUSH_URL = 'buckaroo_magento2_graphql/configuration/static_push_url';
 
     /**
      * @var ScopeConfigInterface

@@ -1,8 +1,4 @@
 <?php
 use Magento\Framework\Component\ComponentRegistrar;
 
-ComponentRegistrar::register(
-    ComponentRegistrar::MODULE, 'Buckaroo_Magento2Graphql', 
-    __DIR__
-);
-
+ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Buckaroo_Magento2Graphql', __DIR__);
