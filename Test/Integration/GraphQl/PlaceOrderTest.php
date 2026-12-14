@@ -192,9 +192,11 @@ class PlaceOrderTest extends GraphQlTestCase
 
     public function testStatusOfAnUnknownPaymentTokenIsNotFound(): void
     {
-        $result = $this->graphQl(self::STATUS, ['token' => 'not-a-payment-token']);
-
-        $this->assertSame(ErrorCode::NOT_FOUND, $this->errorCode($result));
+        // Malformed, and well-formed but issued for no order
+        foreach (['not-a-payment-token', str_repeat('ab', 32)] as $token) {
+            $result = $this->graphQl(self::STATUS, ['token' => $token]);
+            $this->assertSame(ErrorCode::NOT_FOUND, $this->errorCode($result), $token);
+        }
         $this->assertSame([], $this->statusClient->asked);
     }
 

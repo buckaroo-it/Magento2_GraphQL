@@ -2,6 +2,7 @@
 # Builds a throwaway Magento shop with the Buckaroo plugin and this module, then compiles it.
 # Usage: build-magento.sh <magento version> <module checkout> <shop dir>
 # PLUGIN_REF: branch of buckaroo-it/Magento2 to install (default develop). PLUGIN_ALIAS: version it stands for.
+# SKIP_COMPILE=1: stop before setup:di:compile.
 set -euo pipefail
 
 MAGENTO_VERSION="$1"
@@ -46,6 +47,10 @@ return [
     'install' => ['date' => 'Thu, 01 Jan 2026 00:00:00 +0000'],
 ];
 PHP
+if [ "${SKIP_COMPILE:-0}" = "1" ]; then
+    exit 0
+fi
+
 # A class of the plugin that this module uses but that no longer exists fails here.
 # Some of those errors are only written to the shop's log, so show it.
 if ! bin/magento setup:di:compile; then

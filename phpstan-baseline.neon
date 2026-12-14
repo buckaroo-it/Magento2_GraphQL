@@ -145,10 +145,6 @@ parameters:
 			count: 1
 			path: Resolver/IdinOutputResolver.php
 
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 2
-			path: Test/Integration/GraphQl/BuckarooPaymentMethodsTest.php
 
 		-
 			message: "#^Call to an undefined method Magento\\\\Framework\\\\Exception\\\\LocalizedException\\:\\:getExtensions\\(\\)\\.$#"

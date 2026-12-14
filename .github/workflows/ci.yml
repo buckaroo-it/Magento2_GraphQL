@@ -17,7 +17,8 @@ on:
         default: 'develop'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Per event, so a nightly or manual run does not cancel a push run on the same branch, or the other way round
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -150,6 +151,9 @@ jobs:
           restore-keys: composer-${{ matrix.magento }}-${{ matrix.php }}-
 
       - name: Build Magento with the plugin and this module
+        # The build job compiles; the integration framework generates its own code in a sandbox
+        env:
+          SKIP_COMPILE: '1'
         run: bash .github/ci/build-magento.sh "${{ matrix.magento }}" . "$SHOP_DIR"
 
       - name: Integration tests (Buckaroo calls answered by fakes)
