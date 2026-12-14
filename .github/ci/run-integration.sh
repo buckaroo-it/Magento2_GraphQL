@@ -6,6 +6,16 @@
 set -euo pipefail
 
 SHOP_DIR="$(cd "$1" && pwd)"
+cd "$SHOP_DIR"
+
+# Magento 2.4.7's test framework fails a test on every warning raised while its fixtures run, also on warnings
+# suppressed with @. colinmollenhour/cache-backend-file 1.4.9 raises one when a cache tag file does not exist yet;
+# 1.4.8 checks for the file first. Later Magento versions ignore suppressed warnings there.
+FRAMEWORK="$(composer show magento/framework 2>/dev/null || true)"
+if grep -qE '^versions : \* 103\.0\.7(-p[0-9]+)?$' <<< "$FRAMEWORK"; then
+    composer require --no-interaction --no-progress "colinmollenhour/cache-backend-file:1.4.8"
+fi
+
 cd "$SHOP_DIR/dev/tests/integration"
 
 cat > etc/install-config-mysql.php <<PHP

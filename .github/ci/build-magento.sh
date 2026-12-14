@@ -34,6 +34,9 @@ composer require --no-update "buckaroo/magento2:dev-$PLUGIN_REF as $PLUGIN_ALIAS
 composer install --no-progress
 
 bin/magento module:enable --all
+# The build has no database. Two-factor auth (2.4.8-p5 and later) reads config from it as soon as the CLI loads;
+# it is not needed to compile this module.
+bin/magento module:disable Magento_TwoFactorAuth Magento_AdminAdobeImsTwoFactorAuth
 cat > app/etc/env.php <<'PHP'
 <?php
 return [
