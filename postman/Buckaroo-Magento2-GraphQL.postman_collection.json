@@ -75,12 +75,24 @@
           "name": "Create customer account",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const missing = [\"customer_email\", \"customer_password\"].filter((k) => !pm.variables.get(k));",
+                  "if (missing.length) { console.warn('Not sent: set ' + missing.join(', ') + ' first (see the description)'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
+                  "pm.test('customer_email is set (see the description)', () => pm.expect(pm.variables.get('customer_email')).to.not.be.empty);",
+                  "pm.test('customer_password is set (see the description)', () => pm.expect(pm.variables.get('customer_password')).to.not.be.empty);",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
               }
@@ -110,7 +122,7 @@
                 "graphql"
               ]
             },
-            "description": "Optional: creates the customer in customer_email / customer_password. Set a new customer_email first."
+            "description": "Optional: creates the customer in customer_email / customer_password. Set both first."
           },
           "response": []
         },
@@ -118,12 +130,24 @@
           "name": "Customer login (token)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const missing = [\"customer_email\", \"customer_password\"].filter((k) => !pm.variables.get(k));",
+                  "if (missing.length) { console.warn('Not sent: set ' + missing.join(', ') + ' first (see the description)'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
+                  "pm.test('customer_email is set (see the description)', () => pm.expect(pm.variables.get('customer_email')).to.not.be.empty);",
+                  "pm.test('customer_password is set (see the description)', () => pm.expect(pm.variables.get('customer_password')).to.not.be.empty);",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "if (json.data && json.data.generateCustomerToken) setVar('customer_token', json.data.generateCustomerToken.token);"
                 ]
@@ -154,7 +178,7 @@
                 "graphql"
               ]
             },
-            "description": "Stores customer_token. Every request then runs as this customer. Run \"Customer logout\" to go back to guest."
+            "description": "Set customer_email and customer_password first. Stores customer_token. Every request then runs as this customer. Run \"Customer logout\" to go back to guest."
           },
           "response": []
         },
@@ -3550,8 +3574,8 @@
           ]
         },
         {
-          "name": "Apple Pay and Google Pay",
-          "description": "The cart steps run from Postman; the payment needs a token from Apple Pay or Google Pay. Place either Apple Pay or Google Pay on one cart.",
+          "name": "Apple Pay",
+          "description": "The cart steps run from Postman; the payment needs an Apple Pay token from a real Apple device (Safari).",
           "item": [
             {
               "name": "Create express cart",
@@ -3887,6 +3911,274 @@
                 "description": "Needs an Apple Pay token from a real Apple device (Safari). Paste the JSON as is into applepay_transaction ({\"paymentData\": {...}}, i.e. JSON.stringify({paymentData: payment.token.paymentData})) and applepay_billing_contact, and payment.token.paymentMethod.network (e.g. Visa) into applepay_card_network; the pre-request script escapes the JSON."
               },
               "response": []
+            }
+          ]
+        },
+        {
+          "name": "Google Pay",
+          "description": "The cart steps run from Postman; the payment needs the paymentData from the Google Pay sheet.",
+          "item": [
+            {
+              "name": "Create express cart",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
+                      "const json = pm.response.json();",
+                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                      "setVar('express_cart_id', json.data.buckarooCreateExpressCart);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation { buckarooCreateExpressCart }\n",
+                    "variables": "{}"
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/graphql",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "description": "A separate cart for a product-page express button; the shopper's own cart is not touched. For a cart-page button, use the shopper's cart_id instead of express_cart_id."
+              },
+              "response": []
+            },
+            {
+              "name": "Add product to express cart",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
+                      "const json = pm.response.json();",
+                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                      "pm.test('no user errors', () => pm.expect(json.data.addProductsToCart.user_errors).to.eql([]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation AddProduct($cartId: String!, $sku: String!) {\n  addProductsToCart(cartId: $cartId, cartItems: [{ sku: $sku, quantity: 1 }]) { user_errors { code message } cart { id } }\n}\n",
+                    "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"sku\": \"{{sku}}\"\n}"
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/graphql",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "Estimate shipping methods (wallet sheet)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
+                      "const json = pm.response.json();",
+                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                      "const m = json.data && json.data.estimateShippingMethods[0];",
+                      "if (m) { setVar('carrier_code', m.carrier_code); setVar('method_code', m.method_code); }"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation Estimate($cartId: String!, $country: CountryCodeEnum!, $postcode: String!) {\n  estimateShippingMethods(input: { cart_id: $cartId, address: { country_code: $country, postcode: $postcode } }) {\n    carrier_code method_code carrier_title amount { value }\n  }\n}\n",
+                    "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"country\": \"{{country_code}}\",\n  \"postcode\": \"{{postcode}}\"\n}"
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/graphql",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "description": "Core Magento 2.4.7+: shipping options while the sheet is open (estimateTotals gives the new total)."
+              },
+              "response": []
+            },
+            {
+              "name": "Set addresses on express cart",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
+                      "const json = pm.response.json();",
+                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation Addresses($cartId: String!, $address: CartAddressInput!) {\n  setShippingAddressesOnCart(input: { cart_id: $cartId, shipping_addresses: [{ address: $address }] }) { cart { id } }\n  setBillingAddressOnCart(input: { cart_id: $cartId, billing_address: { address: $address } }) { cart { id } }\n}\n",
+                    "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"address\": {\n    \"firstname\": \"{{firstname}}\",\n    \"lastname\": \"{{lastname}}\",\n    \"street\": [\n      \"{{street}}\"\n    ],\n    \"city\": \"{{city}}\",\n    \"postcode\": \"{{postcode}}\",\n    \"country_code\": \"{{country_code}}\",\n    \"telephone\": \"{{telephone}}\",\n    \"save_in_address_book\": false\n  }\n}"
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/graphql",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "description": "The address from the wallet after the shopper authorised the payment."
+              },
+              "response": []
+            },
+            {
+              "name": "Guest e-mail on express cart",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
+                      "const json = pm.response.json();",
+                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation Email($cartId: String!, $email: String!) {\n  setGuestEmailOnCart(input: { cart_id: $cartId, email: $email }) { cart { email } }\n}\n",
+                    "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"email\": \"{{email}}\"\n}"
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/graphql",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "description": "Guests only: placeOrder needs an e-mail."
+              },
+              "response": []
+            },
+            {
+              "name": "Set shipping method on express cart",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
+                      "const json = pm.response.json();",
+                      "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "mutation Shipping($cartId: String!, $carrier: String!, $method: String!) {\n  setShippingMethodsOnCart(input: { cart_id: $cartId, shipping_methods: [{ carrier_code: $carrier, method_code: $method }] }) {\n    cart { shipping_addresses { selected_shipping_method { carrier_code method_code amount { value } } } prices { grand_total { value } } }\n  }\n}\n",
+                    "variables": "{\n  \"cartId\": \"{{express_cart_id}}\",\n  \"carrier\": \"{{carrier_code}}\",\n  \"method\": \"{{method_code}}\"\n}"
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/graphql",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "graphql"
+                  ]
+                },
+                "description": "The shipping option the shopper picked in the wallet sheet."
+              },
+              "response": []
             },
             {
               "name": "Google Pay: place order",
@@ -4017,11 +4309,11 @@
     },
     {
       "key": "customer_email",
-      "value": "qa-graphql+1@example.com"
+      "value": ""
     },
     {
       "key": "customer_password",
-      "value": "Test1234!x"
+      "value": ""
     },
     {
       "key": "customer_token",
