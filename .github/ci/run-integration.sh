@@ -5,6 +5,7 @@
 # The Magento test framework installs a fresh shop into that database before the tests.
 set -euo pipefail
 
+CI_DIR="$(cd "$(dirname "$0")" && pwd)"
 SHOP_DIR="$(cd "$1" && pwd)"
 cd "$SHOP_DIR"
 
@@ -14,6 +15,9 @@ cd "$SHOP_DIR"
 FRAMEWORK="$(composer show magento/framework 2>/dev/null || true)"
 if grep -qE '^versions : \* 103\.0\.7(-p[0-9]+)?$' <<< "$FRAMEWORK"; then
     composer require --no-interaction --no-progress "colinmollenhour/cache-backend-file:1.4.8"
+    # Newer libxml builds reject 2.4.7's esconfig.xsd as not deterministic; 2.4.8 rewrote it and 2.4.7's
+    # esconfig.xml is valid against the new one.
+    cp "$CI_DIR/magento-2.4.7/esconfig.xsd" vendor/magento/module-elasticsearch/etc/esconfig.xsd
 fi
 
 cd "$SHOP_DIR/dev/tests/integration"
