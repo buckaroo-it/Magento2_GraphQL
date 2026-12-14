@@ -4,6 +4,8 @@
 		<sequence>
             <module name="Magento_GraphQl"/>
             <module name="Magento_Quote"/>
+            <module name="Magento_QuoteGraphQl"/>
+            <module name="Magento_SalesGraphQl"/>
             <module name="Buckaroo_Magento2"/>
         </sequence>
 	</module>
