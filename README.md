@@ -42,7 +42,7 @@ It is also a prerequisite for the [Hyvä React Checkout module](https://github.c
 | Composer | 2.x |
 | [Buckaroo Magento 2 plugin](https://github.com/buckaroo-it/Magento2) | 2.8 or higher (use module 1.1.x with plugin 1.x) |
 
-The module needs Magento's GraphQL modules `Magento_GraphQl`, `Magento_QuoteGraphQl` and `Magento_SalesGraphQl`. They are part of every Magento 2.4 install; Composer refuses the module when one of them is missing or out of range. You also need a Buckaroo account — don't have one yet? [Request an account](https://www.buckaroo.nl/start).
+The module needs Magento's GraphQL modules `Magento_GraphQl`, `Magento_QuoteGraphQl`, `Magento_SalesGraphQl`, `Magento_CustomerGraphQl` and `Magento_StoreGraphQl`. They are part of every Magento 2.4 install. Composer refuses the module on Magento versions older than 2.4.7, on PHP versions outside the table and next to plugin 1.x; newer Magento versions are allowed but only the versions in the table are tested. You also need a Buckaroo account — don't have one yet? [Request an account](https://www.buckaroo.nl/start).
 
 ---
 

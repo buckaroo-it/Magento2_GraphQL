@@ -26,6 +26,8 @@
         "magento/module-graph-ql": "^100.4.7",
         "magento/module-quote-graph-ql": "^100.4.7",
         "magento/module-sales-graph-ql": "^100.4.7",
+        "magento/module-customer-graph-ql": "^100.4.7",
+        "magento/module-store-graph-ql": "^100.4.5",
         "magento/module-checkout": "^100.4",
         "magento/module-config": "^101.2",
         "magento/module-customer": "^103.0",

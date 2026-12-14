@@ -6,6 +6,8 @@
             <module name="Magento_Quote"/>
             <module name="Magento_QuoteGraphQl"/>
             <module name="Magento_SalesGraphQl"/>
+            <module name="Magento_CustomerGraphQl"/>
+            <module name="Magento_StoreGraphQl"/>
             <module name="Buckaroo_Magento2"/>
         </sequence>
 	</module>
