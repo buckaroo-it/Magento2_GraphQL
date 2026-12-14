@@ -97,7 +97,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { magento: '2.4.7', php: '8.1' }
+          # Latest 2.4.7 patch. Unpatched 2.4.7 on PHP 8.1 stops on a schema validation warning in Magento's
+          # config reader before the first test; the build job still compiles and unit tests 2.4.7 / PHP 8.1.
+          - { magento: '2.4.7-p10', php: '8.3' }
           - { magento: '2.4.9', php: '8.5' }
     services:
       mysql:
