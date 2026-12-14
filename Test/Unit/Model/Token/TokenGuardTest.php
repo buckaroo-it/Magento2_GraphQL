@@ -143,6 +143,7 @@ class TokenGuardTest extends TestCase
         $cache = $this->createMock(CacheInterface::class);
         $cache->method('load')->willReturnCallback(fn (string $key) => $this->store[$key] ?? false);
         $cache->method('save')->willReturnCallback(function (string $data, string $key, array $tags, int $ttl) {
+            $this->assertSame([], $tags);
             $this->assertSame(TokenGuard::WINDOW, $ttl);
             $this->store[$key] = $data;
             return true;

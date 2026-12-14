@@ -69,7 +69,7 @@ class PaymentFeeTest extends TestCase
         $groupTransaction->method('getAlreadyPaid')->with('300000900')->willReturn(10.0);
         $resolver = new PartialPayments($groupTransaction);
         $quote = $this->quoteMock();
-        $quote->method('getQuoteCurrencyCode')->willReturn('EUR');
+        $quote->setData('quote_currency_code', 'EUR');
         $quote->method('getReservedOrderId')->willReturn('300000900');
         $value = ['model' => $quote, 'grand_total' => ['value' => 80.1, 'currency' => 'EUR']];
 
@@ -88,7 +88,7 @@ class PaymentFeeTest extends TestCase
         $groupTransaction = $this->createMock(PaymentGroupTransaction::class);
         $groupTransaction->expects($this->never())->method('getAlreadyPaid');
         $quote = $this->quoteMock();
-        $quote->method('getQuoteCurrencyCode')->willReturn('EUR');
+        $quote->setData('quote_currency_code', 'EUR');
         $value = ['model' => $quote, 'grand_total' => ['value' => 82.6, 'currency' => 'EUR']];
 
         $this->assertSame(
@@ -109,7 +109,6 @@ class PaymentFeeTest extends TestCase
     {
         return $this->getMockBuilder(Quote::class)
             ->disableOriginalConstructor()
-            ->addMethods(['getQuoteCurrencyCode'])
             ->onlyMethods(['isVirtual', 'getShippingAddress', 'getBillingAddress', 'getStoreId', 'getReservedOrderId'])
             ->getMock();
     }
@@ -145,7 +144,7 @@ class PaymentFeeTest extends TestCase
         $quote->method('isVirtual')->willReturn($virtual);
         $quote->method('getShippingAddress')->willReturn($shipping);
         $quote->method('getBillingAddress')->willReturn($billing);
-        $quote->method('getQuoteCurrencyCode')->willReturn('EUR');
+        $quote->setData('quote_currency_code', 'EUR');
         $quote->method('getStoreId')->willReturn(1);
 
         return $quote;

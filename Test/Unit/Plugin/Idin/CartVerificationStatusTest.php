@@ -29,6 +29,7 @@ use Buckaroo\Magento2Graphql\Model\Idin\CartVerification;
 use Buckaroo\Magento2Graphql\Plugin\Idin\CartVerificationStatus;
 use Magento\Customer\Api\Data\CustomerInterface;
 use Magento\Quote\Model\Quote;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class CartVerificationStatusTest extends TestCase
@@ -68,6 +69,7 @@ class CartVerificationStatusTest extends TestCase
     /**
      * @dataProvider unchangedProvider
      */
+    #[DataProvider('unchangedProvider')]
     public function testOtherStatusesAreNotLookedUp(array $result, ?int $quoteId): void
     {
         $verification = $this->createMock(CartVerification::class);

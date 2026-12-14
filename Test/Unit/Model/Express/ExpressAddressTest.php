@@ -70,33 +70,31 @@ class ExpressAddressTest extends TestCase
     {
         $this->cartRepository = $this->createMock(CartRepositoryInterface::class);
         $this->region = $this->getMockBuilder(Region::class)->disableOriginalConstructor()
-            ->onlyMethods(['load', 'loadByCode', 'loadByName', 'getId', 'getName'])
-            ->addMethods(['getCountryId'])->getMock();
+            ->onlyMethods(['load', 'loadByCode', 'loadByName', 'getId', 'getName'])->getMock();
         $this->billing = $this->address([]);
         $this->shipping = $this->address(['flatrate_flatrate', 'freeshipping_freeshipping']);
         $this->quote = $this->getMockBuilder(Quote::class)->disableOriginalConstructor()
             ->onlyMethods(['getBillingAddress', 'getShippingAddress', 'isVirtual', 'collectTotals', 'getStoreId'])
-            ->addMethods(['getCustomerEmail', 'setCustomerEmail', 'setTotalsCollectedFlag'])->getMock();
+            ->getMock();
         $this->quote->method('getBillingAddress')->willReturn($this->billing);
         $this->quote->method('getShippingAddress')->willReturn($this->shipping);
         $this->quote->method('getStoreId')->willReturn(1);
-        $this->quote->method('setTotalsCollectedFlag')->willReturnSelf();
     }
 
     public function testThePayPalAddressGetsTheSharedPartAndThePluginPlaceholders(): void
     {
         $this->region->method('getId')->willReturn(12);
         $this->region->method('getName')->willReturn('California');
-        $this->region->method('getCountryId')->willReturn('US');
+        $this->region->setData('country_id', 'US');
         $this->region->expects($this->once())->method('loadByCode')->with('CA', 'US');
-        $this->quote->method('getCustomerEmail')->willReturn(null);
-        $this->quote->expects($this->once())->method('setCustomerEmail')->with('pending@paypal.customer');
+        $this->quote->setData('customer_email', null);
         $this->quote->expects($this->once())->method('collectTotals');
         $this->cartRepository->expects($this->once())->method('save')->with($this->quote);
 
         $this->service()->apply($this->quote, 'buckaroo_magento2_paypal', [
             'country_code' => 'us', 'postcode' => ' 95131 ', 'city' => 'San Jose', 'region' => 'CA',
         ]);
+        $this->assertSame('pending@paypal.customer', $this->quote->getData('customer_email'));
 
         foreach ([$this->billing, $this->shipping] as $address) {
             $this->assertSame('US', $address->getData('country_id'));
@@ -118,12 +116,12 @@ class ExpressAddressTest extends TestCase
     {
         // A store without a configured default country falls back to US, which needs a region
         $this->defaultCountry = 'US';
-        $this->quote->method('getCustomerEmail')->willReturn('shopper@example.com');
-        $this->quote->expects($this->never())->method('setCustomerEmail');
+        $this->quote->setData('customer_email', 'shopper@example.com');
         $this->shipping->setData('shipping_method', 'freeshipping_freeshipping');
 
         $this->service()->apply($this->quote, 'buckaroo_magento2_ideal', []);
 
+        $this->assertSame('shopper@example.com', $this->quote->getData('customer_email'));
         $this->assertSame('NL', $this->shipping->getData('country_id'));
         $this->assertSame('Guest', $this->shipping->getData('firstname'));
         $this->assertSame(['123 Placeholder St'], $this->shipping->getStreet());
@@ -159,7 +157,7 @@ class ExpressAddressTest extends TestCase
     {
         $this->region->method('getId')->willReturn(null);
         $this->region->expects($this->once())->method('loadByName')->with('Noord-Holland', 'NL');
-        $this->quote->method('getCustomerEmail')->willReturn('a@example.com');
+        $this->quote->setData('customer_email', 'a@example.com');
 
         $this->service()->apply($this->quote, 'buckaroo_magento2_ideal', ['country_code' => 'NL', 'region' => 'Noord-Holland']);
 
@@ -170,8 +168,8 @@ class ExpressAddressTest extends TestCase
     public function testARegionOfAnotherCountryIsNotUsed(): void
     {
         $this->region->method('getId')->willReturn(12);
-        $this->region->method('getCountryId')->willReturn('US');
-        $this->quote->method('getCustomerEmail')->willReturn('a@example.com');
+        $this->region->setData('country_id', 'US');
+        $this->quote->setData('customer_email', 'a@example.com');
 
         $this->service()->apply($this->quote, 'buckaroo_magento2_ideal', ['country_code' => 'NL', 'region_id' => 12]);
 
@@ -182,10 +180,9 @@ class ExpressAddressTest extends TestCase
     {
         $quote = $this->getMockBuilder(Quote::class)->disableOriginalConstructor()
             ->onlyMethods(['getBillingAddress', 'getShippingAddress', 'isVirtual', 'collectTotals', 'getStoreId'])
-            ->addMethods(['getCustomerEmail', 'setCustomerEmail', 'setTotalsCollectedFlag'])->getMock();
+            ->getMock();
         $quote->method('getBillingAddress')->willReturn($this->billing);
         $quote->method('isVirtual')->willReturn(true);
-        $quote->method('setTotalsCollectedFlag')->willReturnSelf();
         $quote->expects($this->never())->method('getShippingAddress');
 
         $this->service()->apply($quote, 'buckaroo_magento2_paypal', ['country_code' => 'NL']);
@@ -195,7 +192,7 @@ class ExpressAddressTest extends TestCase
 
     public function testIdealWithoutAddressKeepsARealAddress(): void
     {
-        $this->quote->method('getCustomerEmail')->willReturn('shopper@example.com');
+        $this->quote->setData('customer_email', 'shopper@example.com');
         foreach ([$this->billing, $this->shipping] as $address) {
             $address->addData(['firstname' => 'Jane', 'lastname' => 'Doe', 'street' => 'Main 1', 'city' => 'Utrecht',
                 'country_id' => 'NL', 'postcode' => '3511AA', 'customer_address_id' => 4]);
@@ -211,7 +208,7 @@ class ExpressAddressTest extends TestCase
 
     public function testIdealReplacesPlaceholdersOfAnEarlierPaypalAttempt(): void
     {
-        $this->quote->method('getCustomerEmail')->willReturn('a@example.com');
+        $this->quote->setData('customer_email', 'a@example.com');
         $this->shipping->addData(['firstname' => 'PayPal', 'lastname' => 'Customer', 'street' => 'Pending',
             'city' => 'Utrecht', 'country_id' => 'NL']);
 
@@ -222,7 +219,7 @@ class ExpressAddressTest extends TestCase
 
     public function testPaypalAlwaysUsesPlaceholdersSoThePaypalAddressReplacesThem(): void
     {
-        $this->quote->method('getCustomerEmail')->willReturn('a@example.com');
+        $this->quote->setData('customer_email', 'a@example.com');
         $this->shipping->addData(['firstname' => 'Jane', 'lastname' => 'Doe', 'street' => 'Main 1', 'city' => 'Utrecht',
             'country_id' => 'NL']);
 
@@ -265,8 +262,8 @@ class ExpressAddressTest extends TestCase
         $rates = [];
         foreach ($rateCodes as $code) {
             $rate = $this->getMockBuilder(Rate::class)->disableOriginalConstructor()
-                ->addMethods(['getCode', 'getErrorMessage'])->getMock();
-            $rate->method('getCode')->willReturn($code);
+                ->onlyMethods([])->getMock();
+            $rate->setData('code', $code);
             $rates[] = $rate;
         }
         $address = $this->getMockBuilder(Address::class)->disableOriginalConstructor()

@@ -43,6 +43,9 @@ class GraphqlDetectorTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider markers
+     */
     #[DataProvider('markers')]
     public function testRecognisesGraphqlOrdersOutsideAGraphqlRequest(
         array $additionalInformation,

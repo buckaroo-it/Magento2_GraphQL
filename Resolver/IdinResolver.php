@@ -28,6 +28,7 @@ use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Buckaroo\Magento2Graphql\Resolver\AbstractCartResolver;
+use Magento\Customer\Api\Data\CustomerInterface;
 use Magento\Customer\Model\ResourceModel\CustomerRepository;
 
 class IdinResolver extends AbstractCartResolver
@@ -85,18 +86,18 @@ class IdinResolver extends AbstractCartResolver
             'verified' => $idin['verified']
         ];
     }
+
     /**
-     * Get customer by id
+     * The logged-in customer, or null for a guest
      *
      * @param mixed $customerId
-     *
      * @return CustomerInterface|null
      */
-    public function getCustomer($customerId)
+    public function getCustomer($customerId): ?CustomerInterface
     {
         if (empty($customerId)) {
-            return;
+            return null;
         }
-        return $this->customerRepository->getById($customerId);
+        return $this->customerRepository->getById((int)$customerId);
     }
 }

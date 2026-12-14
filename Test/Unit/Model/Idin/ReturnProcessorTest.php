@@ -35,6 +35,7 @@ use Magento\Customer\Model\ResourceModel\Customer as CustomerResource;
 use Magento\Customer\Model\ResourceModel\CustomerFactory;
 use Magento\Framework\Exception\NoSuchEntityException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class ReturnProcessorTest extends TestCase
@@ -114,6 +115,7 @@ class ReturnProcessorTest extends TestCase
     /**
      * @dataProvider notVerifiedProvider
      */
+    #[DataProvider('notVerifiedProvider')]
     public function testAReturnWithoutAConfirmedAgeIsStoredAsNotVerified(array $override): void
     {
         $this->cartVerification->expects($this->once())->method('complete')

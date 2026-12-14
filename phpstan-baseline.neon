@@ -1,0 +1,222 @@
+parameters:
+	ignoreErrors:
+		-
+			message: "#^Call to an undefined method Magento\\\\Store\\\\Api\\\\Data\\\\StoreInterface\\:\\:getBaseUrl\\(\\)\\.$#"
+			count: 1
+			path: Controller/Idin/Process.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\App\\\\RequestInterface\\:\\:getHeader\\(\\)\\.$#"
+			count: 1
+			path: Helper/GraphqlDetector.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\App\\\\RequestInterface\\:\\:getPathInfo\\(\\)\\.$#"
+			count: 1
+			path: Helper/GraphqlDetector.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\App\\\\RequestInterface\\:\\:getRequestUri\\(\\)\\.$#"
+			count: 1
+			path: Helper/GraphqlDetector.php
+
+		-
+			message: "#^Parameter \\#2 \\$scopeCode of method Magento\\\\Directory\\\\Model\\\\AllowedCountries\\:\\:getAllowedCountries\\(\\) expects array\\|string\\|null, int given\\.$#"
+			count: 1
+			path: Model/Express/ExpressAddress.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\DB\\\\Adapter\\\\AdapterInterface\\:\\:lastInsertId\\(\\)\\.$#"
+			count: 1
+			path: Model/Idin/CartVerification.php
+
+		-
+			message: "#^Call to an undefined method Buckaroo\\\\Magento2\\\\Model\\\\RequestPush\\\\HttppostPushRequest\\:\\:getServiceIdinConsumerbin\\(\\)\\.$#"
+			count: 2
+			path: Model/Idin/ReturnProcessor.php
+
+		-
+			message: "#^Call to an undefined method Buckaroo\\\\Magento2\\\\Model\\\\RequestPush\\\\HttppostPushRequest\\:\\:getServiceIdinIseighteenorolder\\(\\)\\.$#"
+			count: 1
+			path: Model/Idin/ReturnProcessor.php
+
+		-
+			message: "#^Parameter \\#1 \\$customerId of method Magento\\\\Customer\\\\Model\\\\CustomerRegistry\\:\\:retrieve\\(\\) expects string, int given\\.$#"
+			count: 1
+			path: Model/Idin/ReturnProcessor.php
+
+		-
+			message: "#^Call to an undefined method Buckaroo\\\\Magento2\\\\Model\\\\ConfigProvider\\\\Method\\\\ConfigProviderInterface\\:\\:getConfig\\(\\)\\.$#"
+			count: 1
+			path: Model/Payment/MethodConfig.php
+
+		-
+			message: "#^Else branch is unreachable because ternary operator condition is always true\\.$#"
+			count: 1
+			path: Model/PaymentToken.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Store\\\\Api\\\\Data\\\\StoreInterface\\:\\:getBaseUrl\\(\\)\\.$#"
+			count: 1
+			path: Model/ReturnUrl.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Sales\\\\Api\\\\Data\\\\OrderInterface\\:\\:getShippingAddress\\(\\)\\.$#"
+			count: 2
+			path: Plugin/Express/UpdatePaypalExpressOrder.php
+
+		-
+			message: "#^Method Magento\\\\Sales\\\\Api\\\\Data\\\\OrderPaymentInterface\\:\\:getAdditionalInformation\\(\\) invoked with 1 parameter, 0 required\\.$#"
+			count: 1
+			path: Plugin/Express/UpdatePaypalExpressOrder.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Quote\\\\Api\\\\Data\\\\CartInterface\\:\\:getPayment\\(\\)\\.$#"
+			count: 1
+			path: Plugin/PlaceOrder/MapErrorCodes.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\App\\\\ResponseInterface\\:\\:setRedirect\\(\\)\\.$#"
+			count: 1
+			path: Plugin/Redirect/ReturnToHeadless.php
+
+		-
+			message: "#^Cannot cast array\\<string\\> to string\\.$#"
+			count: 1
+			path: Plugin/Redirect/ReturnToHeadless.php
+
+		-
+			message: "#^Method Magento\\\\Sales\\\\Api\\\\Data\\\\OrderPaymentInterface\\:\\:getAdditionalInformation\\(\\) invoked with 1 parameter, 0 required\\.$#"
+			count: 1
+			path: Plugin/Redirect/ReturnToHeadless.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Payment\\\\Model\\\\InfoInterface\\:\\:getOrder\\(\\)\\.$#"
+			count: 1
+			path: Plugin/TransactionBuilder/PushUrlModifier.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface\\:\\:getExtensionAttributes\\(\\)\\.$#"
+			count: 1
+			path: Resolver/AbstractCartResolver.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface\\:\\:getUserId\\(\\)\\.$#"
+			count: 1
+			path: Resolver/AbstractCartResolver.php
+
+		-
+			message: "#^Parameter \\#2 \\$storeId of method Magento\\\\Sales\\\\Model\\\\Order\\:\\:loadByIncrementIdAndStoreId\\(\\) expects string, int given\\.$#"
+			count: 1
+			path: Resolver/Cart/OrderOutput.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface\\:\\:getUserId\\(\\)\\.$#"
+			count: 1
+			path: Resolver/Cart/ProcessTransactionOutput.php
+
+		-
+			message: "#^Method Magento\\\\Sales\\\\Api\\\\Data\\\\OrderPaymentInterface\\:\\:getAdditionalInformation\\(\\) invoked with 1 parameter, 0 required\\.$#"
+			count: 2
+			path: Resolver/Cart/ProcessTransactionOutput.php
+
+		-
+			message: "#^Parameter \\#1 \\$store of method Buckaroo\\\\Magento2\\\\Model\\\\ConfigProvider\\\\Account\\:\\:getActive\\(\\) expects int\\|string\\|null, Magento\\\\Store\\\\Model\\\\Store given\\.$#"
+			count: 1
+			path: Resolver/Cart/ProcessTransactionOutput.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface\\:\\:getExtensionAttributes\\(\\)\\.$#"
+			count: 1
+			path: Resolver/Express/CreateExpressCart.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface\\:\\:getUserId\\(\\)\\.$#"
+			count: 1
+			path: Resolver/Express/CreateExpressCart.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface\\:\\:getExtensionAttributes\\(\\)\\.$#"
+			count: 1
+			path: Resolver/IdinOutputResolver.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface\\:\\:getUserId\\(\\)\\.$#"
+			count: 1
+			path: Resolver/IdinOutputResolver.php
+
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\Exception\\\\LocalizedException\\:\\:getExtensions\\(\\)\\.$#"
+			count: 1
+			path: Test/Unit/Model/Error/ErrorMapperTest.php
+
+		-
+			message: "#^Parameter \\#1 \\$connection of method Buckaroo\\\\Magento2Graphql\\\\Test\\\\Unit\\\\Model\\\\Idin\\\\CartVerificationTest\\:\\:resource\\(\\) expects Magento\\\\Framework\\\\DB\\\\Adapter\\\\AdapterInterface, PHPUnit\\\\Framework\\\\MockObject\\\\MockObject given\\.$#"
+			count: 5
+			path: Test/Unit/Model/Idin/CartVerificationTest.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\Stdlib\\\\Cookie\\\\PublicCookieMetadata\\:\\:expects\\(\\)\\.$#"
+			count: 4
+			path: Test/Unit/Plugin/FixSessionTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$context of method Buckaroo\\\\Magento2Graphql\\\\Resolver\\\\Cart\\\\AdditionalData\\:\\:resolve\\(\\) expects Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface, null given\\.$#"
+			count: 1
+			path: Test/Unit/Resolver/Cart/AdditionalDataTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$context of method Buckaroo\\\\Magento2Graphql\\\\Resolver\\\\Cart\\\\OrderOutput\\:\\:resolve\\(\\) expects Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface, null given\\.$#"
+			count: 1
+			path: Test/Unit/Resolver/Cart/OrderOutputTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$context of method Buckaroo\\\\Magento2Graphql\\\\Resolver\\\\Cart\\\\PartialPayments\\:\\:resolve\\(\\) expects Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface, null given\\.$#"
+			count: 3
+			path: Test/Unit/Resolver/Cart/PaymentFeeTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$context of method Buckaroo\\\\Magento2Graphql\\\\Resolver\\\\Cart\\\\PaymentFee\\:\\:resolve\\(\\) expects Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface, null given\\.$#"
+			count: 2
+			path: Test/Unit/Resolver/Cart/PaymentFeeTest.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\GraphQl\\\\Exception\\\\GraphQlInputException\\:\\:getErrorCode\\(\\)\\.$#"
+			count: 1
+			path: Test/Unit/Resolver/Cart/ProcessTransactionOutputTest.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Sales\\\\Model\\\\Order\\:\\:method\\(\\)\\.$#"
+			count: 1
+			path: Test/Unit/Resolver/Cart/ProcessTransactionOutputTest.php
+
+		-
+			message: "#^Variable \\$cartRestorer on left side of \\?\\? always exists and is always null\\.$#"
+			count: 1
+			path: Test/Unit/Resolver/Cart/ProcessTransactionOutputTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$context of method Buckaroo\\\\Magento2Graphql\\\\Resolver\\\\Giftcard\\\\AvailablePaymentMethods\\:\\:resolve\\(\\) expects Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface, null given\\.$#"
+			count: 1
+			path: Test/Unit/Resolver/Giftcard/AvailablePaymentMethodsTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$context of method Magento\\\\Framework\\\\GraphQl\\\\Query\\\\ResolverInterface\\:\\:resolve\\(\\) expects Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface, null given\\.$#"
+			count: 1
+			path: Test/Unit/Resolver/Giftcard/GroupTransactionFieldsTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$context of method Buckaroo\\\\Magento2Graphql\\\\Resolver\\\\Giftcard\\\\Name\\:\\:resolve\\(\\) expects Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface, null given\\.$#"
+			count: 1
+			path: Test/Unit/Resolver/Giftcard/NameTest.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\Exception\\\\LocalizedException\\:\\:getExtensions\\(\\)\\.$#"
+			count: 3
+			path: Test/Unit/Resolver/IdinOutputResolverTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$context of method Buckaroo\\\\Magento2Graphql\\\\Resolver\\\\Order\\\\PaymentFee\\:\\:resolve\\(\\) expects Magento\\\\Framework\\\\GraphQl\\\\Query\\\\Resolver\\\\ContextInterface, null given\\.$#"
+			count: 2
+			path: Test/Unit/Resolver/Order/PaymentFeeTest.php

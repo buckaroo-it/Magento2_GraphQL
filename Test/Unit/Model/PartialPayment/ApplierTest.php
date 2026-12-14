@@ -38,6 +38,7 @@ use Buckaroo\Magento2Graphql\Model\Error\InputException;
 use Buckaroo\Magento2Graphql\Model\PartialPayment\Applier;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Quote\Model\Quote;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -97,6 +98,7 @@ class ApplierTest extends TestCase
     /**
      * @dataProvider rejectionCodes
      */
+    #[DataProvider('rejectionCodes')]
     public function testGivesEachRefusalItsCode(\Throwable $refusal, string $code): void
     {
         try {

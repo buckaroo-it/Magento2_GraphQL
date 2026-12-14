@@ -524,6 +524,21 @@ We really appreciate it when developers help improve the Buckaroo plugins. Pleas
 
 Found a security issue? Please report it privately to [support@buckaroo.nl](mailto:support@buckaroo.nl) instead of opening a public issue.
 
+### Running the tests
+
+Every pull request runs the [CI workflow](.github/workflows/ci.yml). It builds a Magento shop with the plugin's `develop` branch (the coming 2.8.0) and this module, runs `setup:di:compile`, the unit tests, PHPCS, PHPMD and PHPStan, and runs the integration tests against MySQL and OpenSearch. The same scripts work locally:
+
+```bash
+# Build a shop in ../magento and compile it
+bash .github/ci/build-magento.sh 2.4.9 . ../magento
+# Unit tests
+(cd ../magento && vendor/bin/phpunit -c vendor/buckaroo/magento2graphql/phpunit.xml.dist --testsuite buckaroo_graphql_unit)
+# Integration tests: needs an empty MySQL 8 database and OpenSearch (see the script for the settings)
+DB_HOST=127.0.0.1 DB_PASSWORD=root SEARCH_HOST=127.0.0.1 bash .github/ci/run-integration.sh ../magento
+```
+
+The integration tests send GraphQL requests through Magento's GraphQL controller. Nothing is sent to Buckaroo: the plugin's Buckaroo client is replaced by a fake that gives Buckaroo-shaped answers.
+
 ---
 
 ## Versioning
