@@ -159,4 +159,16 @@ jobs:
         run: bash .github/ci/build-magento.sh "${{ matrix.magento }}" . "$SHOP_DIR"
 
       - name: Integration tests (Buckaroo calls answered by fakes)
+        id: integration
+        timeout-minutes: 30
         run: bash .github/ci/run-integration.sh "$SHOP_DIR"
+
+      - name: Logs of the test shop
+        if: failure() && steps.integration.outcome == 'failure'
+        run: |
+          find "$SHOP_DIR/var/log" "$SHOP_DIR/dev/tests/integration/tmp" -name '*.log' -path '*var/log*' -type f 2>/dev/null |
+            while read -r f; do
+              echo "::group::$f"
+              tail -n 200 "$f"
+              echo "::endgroup::"
+            done || true
