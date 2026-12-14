@@ -20,7 +20,6 @@
     <php>
         <ini name="date.timezone" value="Europe/Amsterdam"/>
         <ini name="memory_limit" value="1G"/>
-        <ini name="xdebug.max_nesting_level" value="200"/>
         <ini name="error_reporting" value="E_ALL"/>
         <ini name="display_errors" value="1"/>
         <ini name="display_startup_errors" value="1"/>

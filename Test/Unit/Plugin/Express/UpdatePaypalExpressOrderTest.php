@@ -34,6 +34,7 @@ use Magento\Sales\Model\Order\Address;
 use Magento\Sales\Model\Order\Payment;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -82,6 +83,7 @@ class UpdatePaypalExpressOrderTest extends TestCase
     /**
      * @dataProvider notExpressProvider
      */
+    #[DataProvider('notExpressProvider')]
     public function testOtherOrdersAreNotChanged(string $method, ?string $expressOrderId): void
     {
         $this->order($method, $expressOrderId, $this->createMock(Address::class), $this->createMock(Address::class));

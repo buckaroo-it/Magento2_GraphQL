@@ -44,6 +44,9 @@ class ReturnUrlTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider allowedUrls
+     */
     #[DataProvider('allowedUrls')]
     public function testAcceptsHttpUrlsOnAllowedHosts(string $url): void
     {
@@ -63,6 +66,9 @@ class ReturnUrlTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider refusedUrls
+     */
     #[DataProvider('refusedUrls')]
     public function testRefusesOtherUrls($url): void
     {

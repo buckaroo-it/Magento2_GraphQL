@@ -32,6 +32,7 @@ use Buckaroo\Magento2Graphql\Model\ReturnUrl;
 use Magento\Framework\UrlInterface;
 use Magento\Quote\Model\Quote;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class CartRequestBuilderTest extends TestCase
@@ -80,6 +81,7 @@ class CartRequestBuilderTest extends TestCase
     /**
      * @dataProvider guestProvider
      */
+    #[DataProvider('guestProvider')]
     public function testAGuestCartHasNoCustomer(?int $customerId, bool $guest): void
     {
         $this->cartVerification->expects($this->once())->method('start')->with(12, null, self::RETURN_URL)
@@ -119,10 +121,10 @@ class CartRequestBuilderTest extends TestCase
     private function quote(int $quoteId, ?int $customerId, bool $guest): Quote
     {
         $quote = $this->getMockBuilder(Quote::class)->disableOriginalConstructor()
-            ->onlyMethods(['getId', 'getCustomerIsGuest'])->addMethods(['getCustomerId'])->getMock();
+            ->onlyMethods(['getId', 'getCustomerIsGuest'])->getMock();
         $quote->method('getId')->willReturn($quoteId);
         $quote->method('getCustomerIsGuest')->willReturn($guest);
-        $quote->method('getCustomerId')->willReturn($customerId);
+        $quote->setData('customer_id', $customerId);
 
         return $quote;
     }

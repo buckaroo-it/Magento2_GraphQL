@@ -45,6 +45,7 @@ use Magento\Quote\Model\Quote;
 use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 use Magento\Store\Api\Data\StoreInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -167,6 +168,7 @@ class IdinOutputResolverTest extends TestCase
     /**
      * @dataProvider invalidIssuerProvider
      */
+    #[DataProvider('invalidIssuerProvider')]
     public function testAnIssuerIsRequired(array $input): void
     {
         $this->transferFactory->expects($this->never())->method('create');

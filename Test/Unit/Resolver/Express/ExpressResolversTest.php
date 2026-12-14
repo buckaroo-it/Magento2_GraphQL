@@ -42,6 +42,7 @@ use Magento\Quote\Model\Quote;
 use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 use Magento\Store\Api\Data\StoreInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -134,6 +135,7 @@ class ExpressResolversTest extends TestCase
     /**
      * @dataProvider unavailableProvider
      */
+    #[DataProvider('unavailableProvider')]
     public function testADisabledMethodOrAnEmptyCartIsRefused(bool $enabled, int $items): void
     {
         $this->quote->method('getItemsCount')->willReturn($items);
@@ -174,8 +176,7 @@ class ExpressResolversTest extends TestCase
     {
         $store = $this->createMock(StoreInterface::class);
         $store->method('getId')->willReturn(1);
-        $extension = $this->getMockBuilder(ContextExtensionInterface::class)
-            ->onlyMethods(['getStore', 'getIsCustomer'])->getMockForAbstractClass();
+        $extension = $this->createMock(ContextExtensionInterface::class);
         $extension->method('getStore')->willReturn($store);
         $extension->method('getIsCustomer')->willReturn($isCustomer);
         $context = $this->createMock(ContextInterface::class);

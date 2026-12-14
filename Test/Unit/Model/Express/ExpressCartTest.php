@@ -46,6 +46,11 @@ use PHPUnit\Framework\TestCase;
 class ExpressCartTest extends TestCase
 {
     /**
+     * @var QuoteIdMask
+     */
+    private $mask;
+
+    /**
      * @var GuestCartManagementInterface|MockObject
      */
     private $guestCartManagement;
@@ -131,6 +136,7 @@ class ExpressCartTest extends TestCase
         $this->guestCartManagement->expects($this->never())->method('createEmptyCart');
 
         $this->assertSame('masked-77', $this->service()->create(5, 2));
+        $this->assertSame(77, $this->mask->getData('quote_id'));
         // Marked before it becomes active; earlier carts are closed after that
         $this->assertSame(
             ['deactivate', 'save', 'mark', 'activate', 'save', 'find open', 'close 70', 'save 70'],
@@ -185,12 +191,11 @@ class ExpressCartTest extends TestCase
         $quoteFactory->method('create')->willReturn($this->quote);
         $customers = $this->createMock(CustomerRepositoryInterface::class);
         $customers->method('getById')->with(5)->willReturn($this->createMock(CustomerInterface::class));
-        $mask = $this->getMockBuilder(QuoteIdMask::class)->disableOriginalConstructor()
-            ->addMethods(['setQuoteId', 'getMaskedId'])->getMock();
-        $mask->expects($this->any())->method('setQuoteId')->with(77)->willReturnSelf();
-        $mask->method('getMaskedId')->willReturn('masked-77');
+        $this->mask = $this->getMockBuilder(QuoteIdMask::class)->disableOriginalConstructor()
+            ->onlyMethods([])->getMock();
+        $this->mask->setData('masked_id', 'masked-77');
         $maskFactory = $this->createMock(QuoteIdMaskFactory::class);
-        $maskFactory->method('create')->willReturn($mask);
+        $maskFactory->method('create')->willReturn($this->mask);
         $resource = $this->createMock(ResourceConnection::class);
         $resource->method('getConnection')->willReturn($this->connection);
         $resource->method('getTableName')->willReturnArgument(0);

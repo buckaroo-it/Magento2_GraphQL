@@ -139,14 +139,14 @@ class CartRestorerTest extends TestCase
         $this->toMasked->method('execute')->willReturn('');
         $mask = $this->getMockBuilder(QuoteIdMask::class)
             ->disableOriginalConstructor()
-            ->addMethods(['setQuoteId', 'getMaskedId'])
+            ->onlyMethods([])
             ->getMock();
-        $mask->expects($this->once())->method('setQuoteId')->with(7);
-        $mask->method('getMaskedId')->willReturn('NEWMASK');
+        $mask->setData('masked_id', 'NEWMASK');
         $this->maskFactory->method('create')->willReturn($mask);
         $this->cartRepository->method('get')->willReturn($this->quote(7, true, null, 5));
 
         $this->assertSame('NEWMASK', $this->restorer()->restore($this->order(7, '300000784', 5)));
+        $this->assertSame(7, $mask->getData('quote_id'));
     }
 
     private function restorer(): CartRestorer
@@ -168,7 +168,6 @@ class CartRestorerTest extends TestCase
     {
         $quote = $this->getMockBuilder(Quote::class)
             ->disableOriginalConstructor()
-            ->addMethods(['getCustomerId'])
             ->onlyMethods([
                 'getId', 'getIsActive', 'setIsActive', 'collectTotals',
                 'getReservedOrderId', 'getItemsCount',
@@ -177,7 +176,7 @@ class CartRestorerTest extends TestCase
         $quote->method('getId')->willReturn($id);
         $quote->method('getIsActive')->willReturn($active);
         $quote->method('getReservedOrderId')->willReturn($reserved);
-        $quote->method('getCustomerId')->willReturn($customerId ?: null);
+        $quote->setData('customer_id', $customerId ?: null);
         $quote->method('getItemsCount')->willReturn($items);
 
         return $quote;

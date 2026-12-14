@@ -36,6 +36,7 @@ use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 use Buckaroo\Magento2Graphql\Model\Token\TokenProvider;
 use Magento\Framework\Encryption\EncryptorInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class TokenProviderTest extends TestCase
@@ -114,6 +115,7 @@ class TokenProviderTest extends TestCase
     /**
      * @dataProvider missingCredentialProvider
      */
+    #[DataProvider('missingCredentialProvider')]
     public function testAMissingCredentialIsAConfigurationError($clientId): void
     {
         $this->creditcards->method('getSupportedServices')->willReturn(['visa']);

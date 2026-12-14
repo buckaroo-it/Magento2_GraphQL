@@ -32,6 +32,7 @@ use Buckaroo\Magento2Graphql\Model\Error\NotFoundException;
 use Magento\Framework\GraphQl\Exception\GraphQlAuthorizationException;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -42,6 +43,7 @@ class ErrorMapperTest extends TestCase
     /**
      * @dataProvider codeClasses
      */
+    #[DataProvider('codeClasses')]
     public function testCreatesTheGraphQlErrorClassForTheCode(string $code, string $class, string $category): void
     {
         $error = $this->mapper()->create($code, __('Message'));
@@ -67,6 +69,7 @@ class ErrorMapperTest extends TestCase
     /**
      * @dataProvider caught
      */
+    #[DataProvider('caught')]
     public function testMapsCaughtErrors(\Throwable $caught, string $code, ?string $message): void
     {
         $error = $this->mapper()->fromThrowable($caught, 'test');
