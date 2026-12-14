@@ -75,12 +75,24 @@
           "name": "Create customer account",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const missing = [\"customer_email\", \"customer_password\"].filter((k) => !pm.variables.get(k));",
+                  "if (missing.length) { console.warn('Not sent: set ' + missing.join(', ') + ' first (see the description)'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
+                  "pm.test('customer_email is set (see the description)', () => pm.expect(pm.variables.get('customer_email')).to.not.be.empty);",
+                  "pm.test('customer_password is set (see the description)', () => pm.expect(pm.variables.get('customer_password')).to.not.be.empty);",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);"
                 ]
               }
@@ -118,12 +130,24 @@
           "name": "Customer login (token)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const missing = [\"customer_email\", \"customer_password\"].filter((k) => !pm.variables.get(k));",
+                  "if (missing.length) { console.warn('Not sent: set ' + missing.join(', ') + ' first (see the description)'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
                   "const json = pm.response.json();",
+                  "pm.test('customer_email is set (see the description)', () => pm.expect(pm.variables.get('customer_email')).to.not.be.empty);",
+                  "pm.test('customer_password is set (see the description)', () => pm.expect(pm.variables.get('customer_password')).to.not.be.empty);",
                   "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
                   "if (json.data && json.data.generateCustomerToken) setVar('customer_token', json.data.generateCustomerToken.token);"
                 ]
