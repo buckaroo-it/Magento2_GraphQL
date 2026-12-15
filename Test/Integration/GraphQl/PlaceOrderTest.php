@@ -127,6 +127,23 @@ class PlaceOrderTest extends GraphQlTestCase
         $this->assertNull($result['data']['placeOrder']['orderV2'] ?? null, 'no order was placed');
     }
 
+    public function testARefusedPaymentComesBackWithTheBuckarooCode(): void
+    {
+        $cartId = $this->prepareIdealCart();
+        $this->buckaroo->willAnswer(fn(array $request) => BuckarooResponses::rejected($request, 'ideal'));
+
+        $result = $this->graphQl(self::PLACE_ORDER, ['cartId' => $cartId, 'returnUrl' => self::RETURN_URL]);
+
+        $this->assertNull($result['data']['placeOrder']['orderV2'] ?? null);
+        $errors = $result['data']['placeOrder']['errors'];
+        $this->assertSame(ErrorCode::PAYMENT_REJECTED, $errors[0]['code']);
+        $this->assertStringNotContainsString('A server error stopped your order', $errors[0]['message']);
+        // Magento 2.4.9 also returns a GraphQL error
+        if (isset($result['errors'])) {
+            $this->assertSame(ErrorCode::PAYMENT_REJECTED, $this->errorCode($result));
+        }
+    }
+
     public function testStatusOfAPaidOrderSendsTheShopperToTheSuccessPage(): void
     {
         $placed = $this->placeIdealOrder(self::RETURN_URL);

@@ -24,10 +24,12 @@ namespace Buckaroo\Magento2Graphql\Model\Error;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 
 /**
- * Why the Buckaroo payment request of this GraphQL request failed, for the placeOrder error code
+ * Why the Buckaroo payment request or the iDIN check of this GraphQL request failed, for the placeOrder
+ * error code
  *
- * Magento's placeOrder resolver turns every exception into a message with code UNDEFINED. The plugins on
- * the Buckaroo gateway record here what happened, so the placeOrder plugin can return a specific code.
+ * Magento's placeOrder resolver turns every exception into a general error code. The plugins on the
+ * Buckaroo gateway and on the iDIN check record here what happened, so the placeOrder plugin can return a
+ * specific code.
  */
 class GatewayOutcome implements ResetAfterRequestInterface
 {

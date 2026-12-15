@@ -23,21 +23,29 @@ namespace Buckaroo\Magento2Graphql\Plugin\PlaceOrder;
 
 use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
 use Buckaroo\Magento2Graphql\Model\Error\GatewayOutcome;
+use Buckaroo\Magento2Graphql\Model\Error\PlaceOrderException;
+use GraphQL\Error\ClientAware;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\GraphQl\Config\Element\Field;
+use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\MaskedQuoteIdToQuoteIdInterface;
 use Magento\QuoteGraphQl\Model\Resolver\PlaceOrder;
 
 /**
- * Gives placeOrder errors of Buckaroo payments a Buckaroo code instead of UNDEFINED
+ * Gives placeOrder errors of Buckaroo payments and of the iDIN check a Buckaroo code instead of Magento's
+ * general one
  *
- * The message stays Magento's, which for a refusal already holds the message Buckaroo returned for the
- * shopper.
+ * Magento 2.4.7 and 2.4.8 return the error in placeOrder.errors with code UNDEFINED; the message stays
+ * Magento's, which for a refusal already holds the message Buckaroo returned for the shopper. Magento 2.4.9
+ * throws a GraphQL error with error_code UNABLE_TO_PLACE_ORDER or UNDEFINED and replaces the message by a
+ * general one; that error is replaced by one with the Buckaroo code and the message of the original error.
  */
 class MapErrorCodes
 {
     private const CORE_UNDEFINED = 'UNDEFINED';
+    private const CORE_UNABLE_TO_PLACE_ORDER = 'UNABLE_TO_PLACE_ORDER';
     private const METHOD_NOT_AVAILABLE = 'The requested Payment Method is not available';
     private const BUCKAROO_METHOD_PREFIX = 'buckaroo_magento2_';
 
@@ -86,6 +94,37 @@ class MapErrorCodes
     }
 
     /**
+     * Replace the general GraphQL error of Magento 2.4.9 by one with the Buckaroo code
+     *
+     * @param PlaceOrder $subject
+     * @param callable $proceed
+     * @param Field $field
+     * @param mixed $context
+     * @param ResolveInfo $info
+     * @param array|null $value
+     * @param array|null $args
+     * @return mixed
+     * @throws GraphQlInputException
+     *
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     */
+    public function aroundResolve(
+        PlaceOrder $subject,
+        callable $proceed,
+        Field $field,
+        $context,
+        ResolveInfo $info,
+        ?array $value = null,
+        ?array $args = null
+    ) {
+        try {
+            return $proceed($field, $context, $info, $value, $args);
+        } catch (GraphQlInputException $exception) {
+            throw $this->mapException($exception, $args['input']['cart_id'] ?? null);
+        }
+    }
+
+    /**
      * Replace UNDEFINED by the Buckaroo code
      *
      * @param PlaceOrder $subject
@@ -123,6 +162,52 @@ class MapErrorCodes
         }
 
         return $result;
+    }
+
+    /**
+     * The error with the Buckaroo code, or the same error when it is not about a Buckaroo payment
+     *
+     * @param GraphQlInputException $exception
+     * @param mixed $maskedCartId
+     * @return GraphQlInputException
+     */
+    private function mapException(GraphQlInputException $exception, $maskedCartId): GraphQlInputException
+    {
+        $coreExtensions = $exception->getExtensions();
+        $coreCode = $coreExtensions['error_code'] ?? self::CORE_UNDEFINED;
+        if ($coreCode !== self::CORE_UNDEFINED && $coreCode !== self::CORE_UNABLE_TO_PLACE_ORDER) {
+            return $exception;
+        }
+
+        $cause = $this->getCause($exception);
+        $code = $this->getErrorCode($cause->getMessage(), $maskedCartId);
+        if ($code === null) {
+            return $exception;
+        }
+
+        // Only Magento errors carry a message meant for the client; for anything else Magento's general one stays
+        $message = $code !== ErrorCode::UNKNOWN && $cause instanceof LocalizedException
+            ? $cause->getMessage()
+            : $exception->getMessage();
+
+        return new PlaceOrderException(__($message), $code, $exception, $coreExtensions);
+    }
+
+    /**
+     * The error the order failed with, before Magento turned it into a GraphQL error
+     *
+     * @param \Throwable $exception
+     * @return \Throwable
+     */
+    private function getCause(\Throwable $exception): \Throwable
+    {
+        for ($cause = $exception->getPrevious(); $cause !== null; $cause = $cause->getPrevious()) {
+            if (!$cause instanceof ClientAware) {
+                return $cause;
+            }
+        }
+
+        return $exception;
     }
 
     /**

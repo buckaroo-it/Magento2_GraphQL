@@ -539,7 +539,7 @@ The module does not need the Magento session cookie: a front end that sends a cu
 
 ### Age verification (iDIN)
 
-When iDIN is enabled in the Buckaroo account settings and the cart holds a product that needs it, `placeOrder` is refused until the shopper has verified their age. Check whether that is needed, and which banks can be used:
+When iDIN is enabled in the Buckaroo account settings and the cart holds a product that needs it, `placeOrder` is refused until the shopper has verified their age, with the code `BUCKAROO_IDIN_REQUIRED` in `placeOrder.errors` and the message "Please verify your age with iDIN before placing this order." (see [Errors](#errors)). Check whether that is needed, and which banks can be used:
 
 ```graphql
 query {
@@ -592,13 +592,14 @@ Every error from a Buckaroo query or mutation carries a code in `extensions.code
 | `BUCKAROO_VALIDATION` | Missing or invalid input, such as a missing parameter or a return URL on a host that is not allowed. |
 | `BUCKAROO_PAYMENT_REJECTED` | Buckaroo refused the payment, giftcard or voucher. The message is Buckaroo's reason for the shopper. |
 | `BUCKAROO_METHOD_UNAVAILABLE` | The payment method is not active or not allowed for this cart. |
+| `BUCKAROO_IDIN_REQUIRED` | `placeOrder` only: the cart needs iDIN age verification first, see [Age verification (iDIN)](#age-verification-idin). |
 | `BUCKAROO_NOT_FOUND` | The cart, order or payment token does not exist, or it is not the caller's. |
 | `BUCKAROO_UNAUTHORIZED` | The caller may not use this cart, for example a guest using a customer's cart. |
 | `BUCKAROO_TOO_MANY_REQUESTS` | Too many token requests for this cart or address. Try again later. |
 | `BUCKAROO_CONFIGURATION` | The Buckaroo credentials are missing or were refused. The shop has to fix its configuration. |
 | `BUCKAROO_UNKNOWN` | Anything else. Try again; the cause is in the Buckaroo log. |
 
-`placeOrder` is Magento's own mutation: it returns failures in its `errors` field instead of as GraphQL errors, so always request `errors { code message }`. For Buckaroo payments the module replaces Magento's `UNDEFINED` code there by `BUCKAROO_PAYMENT_REJECTED`, `BUCKAROO_METHOD_UNAVAILABLE` or `BUCKAROO_UNKNOWN`:
+`placeOrder` is Magento's own mutation: it returns failures in its `errors` field, so always request `errors { code message }`. For Buckaroo payments and the iDIN check the module puts a Buckaroo code there instead of Magento's general `UNDEFINED` (Magento 2.4.7 and 2.4.8) or `UNABLE_TO_PLACE_ORDER` (2.4.9): `BUCKAROO_PAYMENT_REJECTED`, `BUCKAROO_METHOD_UNAVAILABLE`, `BUCKAROO_IDIN_REQUIRED` or `BUCKAROO_UNKNOWN`.
 
 ```graphql
 mutation {
@@ -614,6 +615,22 @@ mutation {
   "errors": [{ "code": "BUCKAROO_PAYMENT_REJECTED", "message": "An error occurred while processing the transaction: LocalDecline: Generic decline." }],
   "orderV2": null
 } } }
+```
+
+Magento 2.4.9 also returns the failure as a GraphQL error, with the same code in `extensions.code` and `extensions.error_code`. There the module gives back the message that Magento replaced by its general "A server error stopped your order from being placed"; for `BUCKAROO_UNKNOWN` Magento's general message stays.
+
+```json
+{
+  "errors": [{
+    "message": "An error occurred while processing the transaction: LocalDecline: Generic decline.",
+    "path": ["placeOrder"],
+    "extensions": { "category": "graphql-input", "error_code": "BUCKAROO_PAYMENT_REJECTED", "code": "BUCKAROO_PAYMENT_REJECTED" }
+  }],
+  "data": { "placeOrder": {
+    "errors": [{ "code": "BUCKAROO_PAYMENT_REJECTED", "message": "An error occurred while processing the transaction: LocalDecline: Generic decline." }],
+    "orderV2": null
+  } }
+}
 ```
 
 ### Push URL

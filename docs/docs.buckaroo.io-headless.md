@@ -155,7 +155,7 @@ mutation {
 `placeOrder.errors` is an empty list on Magento 2.4.7 and 2.4.8 and null on 2.4.9 when the order is placed: treat both as no errors.
 
 - Store `payment_token` with the order in your front end, so you can ask the status even when the shopper doesn't come back through the return URL.
-- A refused payment comes back in `placeOrder.errors`, with code `BUCKAROO_PAYMENT_REJECTED`, `BUCKAROO_METHOD_UNAVAILABLE` or `BUCKAROO_UNKNOWN`. Always request `errors { code message }`.
+- A refused payment comes back in `placeOrder.errors`, with code `BUCKAROO_PAYMENT_REJECTED`, `BUCKAROO_METHOD_UNAVAILABLE` or `BUCKAROO_UNKNOWN`. Always request `errors { code message }`. Magento 2.4.9 also returns it as a GraphQL error, with the same code in `extensions.code`.
 - A return URL on a host that is not allowed is refused with a GraphQL error, code `BUCKAROO_VALIDATION`, before anything is sent to Buckaroo.
 
 ### 4. Send the shopper to the bank
@@ -237,7 +237,7 @@ Then place the order for `remainder_amount` with one of `available_payment_metho
 
 ## Age verification (iDIN)
 
-When iDIN is on and the cart holds a product that needs it, `placeOrder` is refused until the shopper has verified their age:
+When iDIN is on and the cart holds a product that needs it, `placeOrder` is refused until the shopper has verified their age, with code `BUCKAROO_IDIN_REQUIRED` in `placeOrder.errors` and the message "Please verify your age with iDIN before placing this order.":
 
 1. `getBuckarooIdin(cart_id) { active verified issuers { code name } }`: `active` is true while a verification is needed.
 2. `verifyBuckarooIdin(input: { cart_id, issuer, return_url }) { redirect }`: send the shopper to `redirect`.
