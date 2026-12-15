@@ -193,7 +193,7 @@ For a customer order, send the customer's token with this request as well.
 
 ## Push URL
 
-By default the push goes to the push URL of the store, built from its base URL, the same as for the Magento checkout. If Buckaroo cannot reach that address, for example because Magento runs on an internal host behind your storefront, turn on **Enable GraphQL Push URL Override** and set **Static Push URL** to Magento's push endpoint with the store code, for example `https://magento.example.com/rest/default/V1/buckaroo/push`. It applies to every payment placed through GraphQL in that store, including later captures and refunds from the admin.
+By default the push goes to the push URL of the store, built from its base URL, the same as for the Magento checkout. If Buckaroo cannot reach that address, for example because Magento runs on an internal host behind your storefront, turn on **Enable GraphQL Push URL Override** and set **Static Push URL** to Magento's push endpoint with the store code, for example `https://magento.example.com/rest/default/V1/buckaroo/push` for store view `default`. Set it per store view when the store views have their own codes. It applies to every payment placed through GraphQL in that store, including later captures and refunds from the admin.
 
 ## Partial payments: giftcards and vouchers
 
