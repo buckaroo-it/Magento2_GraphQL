@@ -6,6 +6,15 @@ title: Headless and GraphQL
 Source for https://docs.buckaroo.io/docs/magento-2-headless (ReadMe). Paste the content below this comment over the
 page body; it keeps the page's existing images, callout and cards. Keep it in line with README.md of
 buckaroo-it/Magento2_GraphQL: requirements, licence and the method table are the same in both.
+
+The old "Payment flow" image (02-headless-payment-flow.png) shows the 1.x step setBuckarooReturnUrl, so it is left out
+until it is redrawn in the same design with these steps:
+1 Read methods: available_payment_methods
+2 Set the method: setPaymentMethodOnCart
+3 Place the order: placeOrder with buckaroo_return_url, returns redirect and payment_token
+4 Pay at the bank: shopper follows redirect
+5 Check the result: buckarooPaymentTransactionStatus with payment_token
+Then add it under "Checkout with iDEAL | Wero" as <Image src="..." alt="Payment flow" align="center" />.
 -->
 
 <Divider />
@@ -99,8 +108,6 @@ query {
 ```
 
 Each Buckaroo method returns its checkout configuration in `buckaroo_additional`: title, logo, test mode and the keys in the [Payment method reference](#payment-method-reference). Other payment providers' methods return an empty list.
-
-<Image src="https://files.readme.io/346a1b2d38f92000ff5685ec0ffec1c3cd054b35355fc59bed8ec60a8a142fd0-02-headless-payment-flow.png" alt="Payment flow example" align="center" />
 
 ### 3. Set the method and place the order
 
