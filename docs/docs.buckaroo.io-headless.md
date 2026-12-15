@@ -22,7 +22,11 @@ Then add it under "Checkout with iDEAL | Wero" as <Image src="..." alt="Payment 
 Build your own checkout on a PWA or custom storefront, with Magento and Buckaroo handling payments behind it.
 
 <Callout icon="fad fa-book-open-lines" theme="info">
-  This page is for developers who build their own storefront on Magento 2 (PWA Studio, Vue Storefront, Next.js or a custom app) and take payments with Buckaroo through Magento's GraphQL API. If you use the standard Magento checkout or Hyvä, you don't need any of this. See [Additional modules](https://docs.buckaroo.io/docs/magento-2-additional-modules).
+  This page is for developers who build their own storefront on Magento 2 (PWA Studio, Vue Storefront, Next.js or a custom app) and take payments with Buckaroo through Magento's GraphQL API. If you use the standard Magento checkout or Hyvä Checkout, you don't need any of this. See [Additional modules](https://docs.buckaroo.io/docs/magento-2-additional-modules).
+</Callout>
+
+<Callout icon="⚠️" theme="warn">
+  The [Hyvä React Checkout module](https://github.com/buckaroo-it/Magento2_Hyva) is not supported with GraphQL module 2.0.0: it was built on the 1.x schema.
 </Callout>
 
 ## How it works
@@ -153,13 +157,13 @@ mutation {
 
 `placeOrder.errors` is an empty list on Magento 2.4.7 and 2.4.8 and null on 2.4.9 when the order is placed: treat both as no errors.
 
-- Store `payment_token` with the order in your front end. Only `placeOrder` returns it.
+- Store `payment_token` with the order in your front end, so you can ask the status even when the shopper doesn't come back through the return URL.
 - A refused payment comes back in `placeOrder.errors`, with code `BUCKAROO_PAYMENT_REJECTED`, `BUCKAROO_METHOD_UNAVAILABLE` or `BUCKAROO_UNKNOWN`. Always request `errors { code message }`.
 - A return URL on a host that is not allowed is refused with a GraphQL error, code `BUCKAROO_VALIDATION`, before anything is sent to Buckaroo.
 
 ### 4. Send the shopper to the bank
 
-Redirect the shopper to `redirect`. After paying (or cancelling), Buckaroo returns the shopper to Magento, which checks Buckaroo's signature and updates the order. Magento then sends the shopper to your return URL with the placeholders filled in, for example `https://shop.example.com/checkout/result?order=300000992&token=91bd…53b3`.
+Redirect the shopper to `redirect`. After paying (or cancelling), Buckaroo returns the shopper to Magento, which checks Buckaroo's signature and updates the order. Magento then sends the shopper to your return URL with the placeholders filled in, for example `https://shop.example.com/checkout/result?order=300000992&token=<payment token>`. Magento issues a new token for the return URL: it belongs to the same order and works the same way, but it is not the string `placeOrder` returned, so don't compare the two.
 
 ### 5. Show the result
 

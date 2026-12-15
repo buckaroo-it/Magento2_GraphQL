@@ -136,7 +136,7 @@ Placing an order takes two steps, which can be combined into one request:
 1. Set the payment method on the cart with the standard `setPaymentMethodOnCart`. Methods that need extra fields take them in the `PaymentMethodInput` field named after the method code, for example `buckaroo_magento2_sepadirectdebit: { ... }`. Methods without extra fields (iDEAL | Wero, PayPal, Bancontact, Klarna, …) only need the `code`.
 2. Call the standard `placeOrder` with `buckaroo_return_url`: where the customer is sent after the payment completes, is cancelled or fails. It returns the redirect URL and a `payment_token`.
 
-Buckaroo first returns the customer to Magento, which checks the Buckaroo signature and updates the order; Magento then sends the customer on to your return URL with a normal GET. The URL can use two placeholders: `{{order_number}}` and `{{payment_token}}`, for example `https://shop.example.com/checkout/result?order={{order_number}}&token={{payment_token}}`. On that page, call `buckarooPaymentTransactionStatus` with the token to show the result.
+Buckaroo first returns the customer to Magento, which checks the Buckaroo signature and updates the order; Magento then sends the customer on to your return URL with a normal GET. The URL can use two placeholders: `{{order_number}}` and `{{payment_token}}`, for example `https://shop.example.com/checkout/result?order={{order_number}}&token={{payment_token}}`. On that page, call `buckarooPaymentTransactionStatus` with the token to show the result. The token in the return URL is issued for the return: it belongs to the same order and works the same way, but it is not the string `placeOrder` returned, so don't compare the two.
 
 Return URLs must be http(s) on the store's own host or on a host listed under **Stores → Configuration → Buckaroo → General Information → GraphQL Configuration → Allowed Return Hosts**. A default URL can be set there too (**Headless Return URL**); it is used when `placeOrder` does not send one. `setBuckarooReturnUrl` still works but is deprecated.
 
@@ -206,7 +206,7 @@ With `methodCode` `buckaroo_magento2_ideal`, the response looks like this:
 
 `placeOrder.errors` is an empty list on Magento 2.4.7 and 2.4.8 and null on 2.4.9 when the order is placed: treat both as no errors.
 
-A refused payment comes back in `placeOrder.errors`. Store the returned `payment_token` with the order in your front end (it is returned only by `placeOrder`), then redirect the customer to the `redirect` URL to complete the payment.
+A refused payment comes back in `placeOrder.errors`. Store the returned `payment_token` with the order in your front end, so you can ask the status even when the shopper doesn't come back through the return URL, then redirect the customer to the `redirect` URL to complete the payment.
 
 > [!NOTE]
 > iDEAL no longer requires an issuer: send only the code. The customer picks their bank on the redirect page.
