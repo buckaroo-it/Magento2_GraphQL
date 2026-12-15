@@ -27,9 +27,10 @@ This module exposes Buckaroo's payment methods through Magento's GraphQL API, so
 > [!IMPORTANT]
 > The [Buckaroo Magento 2 plugin](https://github.com/buckaroo-it/Magento2) is required. This module extends it and cannot be used on its own — install and configure the payments plugin first.
 
-It is also a prerequisite for the [Hyvä React Checkout module](https://github.com/buckaroo-it/Magento2_Hyva), which relies on these GraphQL endpoints.
+> [!NOTE]
+> The [Hyvä React Checkout module](https://github.com/buckaroo-it/Magento2_Hyva) is not supported with module 2.0.0. It was built on the 1.x schema.
 
-[Full module documentation on docs.buckaroo.io](https://docs.buckaroo.io/docs/magento-2-new-additional-modules-graphql-module)
+[Headless and GraphQL on docs.buckaroo.io](https://docs.buckaroo.io/docs/magento-2-headless)
 
 ---
 
@@ -40,9 +41,11 @@ It is also a prerequisite for the [Hyvä React Checkout module](https://github.c
 | Magento | 2.4.7 up to 2.4.9 |
 | PHP | 8.1 up to 8.5 |
 | Composer | 2.x |
-| [Buckaroo Magento 2 plugin](https://github.com/buckaroo-it/Magento2) | 2.8 or higher (use module 1.1.x with plugin 1.x) |
+| [Buckaroo Magento 2 plugin](https://github.com/buckaroo-it/Magento2) | 2.8 or higher |
 
-The module needs Magento's GraphQL modules `Magento_GraphQl`, `Magento_QuoteGraphQl`, `Magento_SalesGraphQl`, `Magento_CustomerGraphQl` and `Magento_StoreGraphQl`. They are part of every Magento 2.4 install. Composer refuses the module on Magento older than 2.4.7, on PHP older than 8.1 and next to plugin 1.x. Newer Magento and PHP versions are allowed, but only the versions in the table are tested. You also need a Buckaroo account — don't have one yet? [Request an account](https://www.buckaroo.nl/start).
+The module needs Magento's GraphQL modules `Magento_GraphQl`, `Magento_QuoteGraphQl`, `Magento_SalesGraphQl`, `Magento_CustomerGraphQl` and `Magento_StoreGraphQl`. They are part of every Magento 2.4 install. Composer refuses the module on Magento older than 2.4.7, on PHP older than 8.1 and next to plugin 1.x. Newer Magento and PHP versions are allowed, but only the versions in the table are tested.
+
+Only the latest release of this module is supported. Module 1.1.x, for plugin 1.x, is no longer supported: upgrade to plugin 2.8 and module 2.0.0 (see the upgrade notes under [Placing an order](#placing-an-order)). You also need a Buckaroo account — don't have one yet? [Request an account](https://www.buckaroo.nl/start).
 
 ---
 
@@ -74,7 +77,7 @@ php bin/magento cache:flush
 
 ## Usage
 
-Payment methods are enabled and configured in the main plugin, under **Stores → Configuration → Sales → Buckaroo** in the Magento admin. This module only exposes them; it has no settings of its own.
+Payment methods are enabled and configured in the main plugin, under **Stores → Configuration → Buckaroo → Payment Methods** in the Magento admin. This module only exposes them; it has no settings of its own.
 
 ### Postman collection
 
@@ -127,7 +130,7 @@ Placing an order takes two steps, which can be combined into one request:
 
 Buckaroo first returns the customer to Magento, which checks the Buckaroo signature and updates the order; Magento then sends the customer on to your return URL with a normal GET. The URL can use two placeholders: `{{order_number}}` and `{{payment_token}}`, for example `https://shop.example.com/checkout/result?order={{order_number}}&token={{payment_token}}`. On that page, call `buckarooPaymentTransactionStatus` with the token to show the result.
 
-Return URLs must be http(s) on the store's own host or on a host listed under **Stores → Configuration → Sales → Buckaroo → GraphQL Configuration → Allowed Return Hosts**. A default URL can be set there too (**Headless Return URL**); it is used when `placeOrder` does not send one. `setBuckarooReturnUrl` still works but is deprecated.
+Return URLs must be http(s) on the store's own host or on a host listed under **Stores → Configuration → Buckaroo → General Information → GraphQL Configuration → Allowed Return Hosts**. A default URL can be set there too (**Headless Return URL**); it is used when `placeOrder` does not send one. `setBuckarooReturnUrl` still works but is deprecated.
 
 ```graphql
 mutation doBuckarooPayment(
@@ -171,6 +174,26 @@ mutation doBuckarooPayment(
     }
   }
 }
+```
+
+With `methodCode` `buckaroo_magento2_ideal`, the response looks like this:
+
+```json
+{ "data": {
+  "setPaymentMethodOnCart": { "cart": { "items": [{ "product": { "name": "Joust Duffle Bag", "sku": "24-MB01" } }] } },
+  "placeOrder": {
+    "errors": [],
+    "orderV2": {
+      "number": "300000992",
+      "buckaroo_additional": {
+        "redirect": "https://testcheckout.buckaroo.nl/html/redirect.ashx?r=7DE79E2D23B9456881AD285922FA83AB",
+        "transaction_id": "B90EFFDA64E84EC89C7ACC60EC31A9B4",
+        "payment_token": "91bd63b86018b1a3c89b4e0d503f0af6e35738922ceecf6db1ba7028ebc253b3",
+        "data": [{ "key": "transactionId", "value": "0000000000000001" }]
+      }
+    }
+  }
+} }
 ```
 
 A refused payment comes back in `placeOrder.errors`. Store the returned `payment_token` with the order in your front end (it is returned only by `placeOrder`), then redirect the customer to the `redirect` URL to complete the payment.
@@ -222,6 +245,54 @@ mutation doSepaPayment($cartId: String!, $returnUrl: String) {
 ```
 
 </details>
+
+### Payment method reference
+
+Every Buckaroo method returns these keys in `buckaroo_additional`: `title`, `logo`, `isTestMode`, `allowedCurrencies`, `paymentFeeLabel`, `display_subtext`, `subtext_style` and `subtext_color`. The table lists the keys a method adds, the fields it takes in `payment_method.<code>` (required ones in bold), and what `placeOrder` returns:
+
+- **Redirect**: send the shopper to `buckaroo_additional.redirect`.
+- **No redirect**: the order is placed without one; show the result and, where listed, the details in `buckaroo_additional.data`.
+
+| Method | Code (`buckaroo_magento2_…`) | Fields | Extra configuration | Result of `placeOrder` |
+|---|---|---|---|---|
+| iDEAL \| Wero | `ideal` | `issuer` (only `fastcheckout`, for iDEAL Fast Checkout) | `fastCheckout.enabled`, `fastCheckout.availableButtons` | Redirect |
+| Wero | `wero` | — | — | Redirect |
+| PayByBank | `paybybank` | — | — | Redirect |
+| Bancontact | `mrcash` | `client_side_mode` (`cc`) and `customer_encrypteddata` for the card form | `hostedFields`, `qrCode`, `placeholders.*`, `styling.*` | Redirect |
+| Belfius | `belfius` | — | — | Redirect |
+| KBC | `kbc` | — | — | Redirect |
+| EPS | `eps` | — | `sendEmail` | Redirect<sup>1</sup> |
+| Przelewy24 | `p24` | — | — | Redirect |
+| Bizum | `bizum` | — | — | Redirect |
+| Multibanco | `multibanco` | — | — | Redirect |
+| MB WAY | `mbway` | — | `sendEmail` | Redirect |
+| Trustly | `trustly` | — | — | Redirect<sup>2</sup> |
+| Swish, Twint, Blik | `swish`, `twint`, `blik` | — | — | Redirect<sup>2</sup> |
+| Alipay | `alipay` | — | — | Redirect |
+| WeChat Pay | `wechatpay` | — | — | Redirect |
+| PayPal | `paypal` | **`express_order_id`**, only for PayPal Express | `express.availableButtons`, `express.merchantId`, `express.websiteKey`, `express.isTestMode`, `express.buttonColor`, `express.buttonShape` | Redirect; none for PayPal Express |
+| Credit and debit card (redirect) | `creditcard` | `card_type` (a code from `cards`) | `cards`, `groupCreditcards`, `selectionType`, `paymentFlow` | Redirect |
+| Credit and debit cards (Hosted Fields) | `creditcards` | **`customer_encrypteddata`**, `customer_creditcardcompany` | `creditcards`, `defaultCardImage`, `placeholders.*`, `styling.*` | Redirect only for 3-D Secure<sup>2</sup> |
+| Click to Pay | `clicktopay` | **`transient_token`**, `identifier` | `merchantIdentifier`, `storeName`, `currency`, `country`, `locale`, `targetOrigins` | Redirect only for 3-D Secure<sup>2</sup> |
+| Apple Pay | `applepay` | **`applepayTransaction`**, `applepayCardNetwork`, `billingContact` | `availableButtons`, `guid`, `supportedNetworks`, `storeName`, `currency`, `cultureCode`, `country`, `buttonStyle`, `buttonType`, `dontAskBillingInfoInCheckout`, `integrationMode` | No redirect<sup>2</sup> |
+| Google Pay | `googlepay` | **`googlepayPaymentData`** | `availableButtons`, `merchantId`, `gatewayMerchantId`, `merchantName`, `allowedCardNetworks`, `storeName`, `currency`, `cultureCode`, `country`, `countryCode`, `locale`, `buttonStyle`, `buttonType`, `dontAskBillingInfoInCheckout`, `integrationMode`, `guid` | No redirect<sup>2</sup> |
+| Bank transfer | `transfer` | — | `sendEmail` | No redirect; `data` holds `IBAN`, `BIC`, `AccountHolderName`, `AccountHolderCity`, `AccountHolderCountry`, `BankAccount` and `PaymentReference` to show the shopper |
+| SEPA Direct Debit | `sepadirectdebit` | **`customer_iban`**, **`customer_account_name`**, `customer_bic` (outside the Netherlands) | — | No redirect; `data` holds the mandate (`MandateReference`, `MandateDate`, `CollectDate`, ...) |
+| PayPerEmail | `payperemail` | `customer_gender`, `customer_billingFirstName`, `customer_billingMiddleName`, `customer_billingLastName`, `customer_email` | `genderList` | No redirect; `data` holds `PayLink` and `ExpirationDate`; the shopper gets the payment link by e-mail |
+| Riverty | `afterpay20` | `customer_DoB` (DD/MM/YYYY), `customer_telephone`, `customer_identificationNumber` (Finland), `customer_coc` (business orders) | `sendEmail`, `is_b2b`, `showFinancialWarning` | Redirect |
+| Riverty \| Afterpay (legacy) | `afterpay`, `afterpay2` | **`termsCondition`**, `customer_DoB`, `customer_telephone`, `customer_gender`; for business orders `selectedBusiness`, `COCNumber`, `CompanyName` | `sendEmail`, `businessMethod`, `paymentMethod`, `showFinancialWarning` | Redirect |
+| Billink | `billink` | `customer_gender`, `customer_DoB`, `customer_telephone`; for business orders `customer_chamberOfCommerce`, `customer_VATNumber` | `sendEmail`, `is_b2b`, `genderList`, `businessMethod` | Redirect |
+| In3 | `capayablein3` | `customer_DoB`, `customer_telephone`; `customer_chamberOfCommerce` for business orders | `showFinancialWarning` | Redirect |
+| Zakelijk op Rekening (In3 business) | `zakelijkoprekening` | `customer_telephone`, `customer_chamberOfCommerce` | — | Redirect<sup>2</sup> |
+| Klarna | `klarna`, `klarnakp` | — | `showFinancialWarning`; `genderList` on `klarna` | Redirect |
+| Giftcards | `giftcards` | `giftcard_method` (a code from `availableGiftcards`) | `availableGiftcards`, `groupGiftcards` | Redirect to the giftcard page; to pay part of the order with a card in your own form, see [Payment fee and partial payments](#payment-fee-and-partial-payments) |
+| Voucher | `voucher` | — | — | Paid with `buckarooProcessVoucherTransaction` before `placeOrder` |
+| Point of Sale | `pospayment` | — (the terminal comes from the `Pos-Terminal-Id` cookie) | — | No redirect; the shopper pays on the terminal (see [Point of Sale](#point-of-sale-pos)) |
+
+The business fields (`is_b2b`, `businessMethod`) depend on the method's settings: send the business fields when the billing address has a company.
+
+<sup>1</sup> In Buckaroo's test environment EPS completes without a redirect.
+<sup>2</sup> From the code, not from a test order: the test account used for this table does not offer the method or its currency, or the method needs a token from a front-end SDK.
 
 ### Point of Sale (POS)
 
@@ -366,6 +437,36 @@ query {
 
 The fee is calculated with the fee tax class of the Buckaroo account settings. No fee is charged once a giftcard or voucher has been used on the cart. Orders return the fee they were placed with in `total.buckaroo_fee`, both on `placeOrder.orderV2` and on `customer.orders`.
 
+**Giftcards and vouchers.** A shopper can pay part of the order with Buckaroo giftcards (the codes allowed in the Giftcards settings, from `availableGiftcards`) and vouchers before placing it. Each card is charged at once:
+
+```graphql
+mutation {
+  buckarooProcessGiftcardTransaction(input: {
+    cart_id: "<cart id>"
+    giftcard_id: "boekenbon"
+    card_number: "<card number>"
+    card_pin: "<pin>"
+  }) {
+    remainder_amount
+    already_paid
+    transaction { amount currency name transaction_id }
+    available_payment_methods { code title }
+  }
+}
+```
+
+```json
+{ "data": { "buckarooProcessGiftcardTransaction": {
+  "remainder_amount": 30.05,
+  "already_paid": 10,
+  "transaction": { "amount": 10, "currency": "EUR", "name": "Boekenbon", "transaction_id": "F167E5BAFF4B4CBA94A10D83B7F0CEE2" },
+  "available_payment_methods": [{ "code": "buckaroo_magento2_ideal", "title": "iDEAL | Wero" }]
+} } }
+```
+
+`buckarooProcessVoucherTransaction(input: { cart_id, voucher_code })` returns the same fields. A refused card or code is a GraphQL error with `BUCKAROO_PAYMENT_REJECTED` and Buckaroo's reason, for example "Insufficient funds" or "No voucher found for given voucher code.". `getBuckarooGiftcardTransactions(cart_id)` lists what was paid so far. Place the order for `remainder_amount` with one of `available_payment_methods`, the same way as any other order.
+
+
 ### Retrieving the payment status
 
 Once the customer is redirected back, query the status with the stored `payment_token`. For a customer order, send the request with that customer's token as well.
@@ -383,6 +484,17 @@ mutation {
   }
 }
 ```
+
+While the shopper has not paid yet, or the bank has not confirmed it:
+
+```json
+{ "data": { "buckarooPaymentTransactionStatus": {
+  "payment_status": "processing", "status_code": 790, "order_number": null, "cart_id": null,
+  "redirect_to_success_page": false, "redirect_to_cart": false, "awaiting_confirmation": true
+} } }
+```
+
+After a successful payment, `payment_status` is `success`, `status_code` 190, `order_number` the order number and `redirect_to_success_page` true.
 
 | Field | Meaning |
 | --- | --- |
@@ -413,7 +525,7 @@ mutation checkPaymentStatus($input: BuckarooPaymentTransactionInput!) {
 
 #### Front ends without a Magento session
 
-The module does not need the Magento session cookie: a front end that sends a customer token, or only a masked cart id for guests, can place the order, read the status and continue with the returned `cart_id`. Only front ends on another domain that keep the Magento session cookie between requests need **Session Cookie SameSite=None** (Stores > Configuration > Sales > Payment Methods > Buckaroo > GraphQL Configuration). It is off by default; in 1.x the cookie was always changed.
+The module does not need the Magento session cookie: a front end that sends a customer token, or only a masked cart id for guests, can place the order, read the status and continue with the returned `cart_id`. Only front ends on another domain that keep the Magento session cookie between requests need **Session Cookie SameSite=None** (**Stores → Configuration → Buckaroo → General Information → GraphQL Configuration**). It is off by default; in 1.x the cookie was always changed.
 
 ### Age verification (iDIN)
 
@@ -493,6 +605,16 @@ mutation {
   "orderV2": null
 } } }
 ```
+
+### Push URL
+
+Buckaroo confirms every payment with a push to Magento, which updates the order. By default the push URL is built from the store's base URL, the same as for the Magento checkout. When Buckaroo cannot reach that address (for example, Magento sits behind the headless front end on another host), turn on **Enable GraphQL Push URL Override** and set **Static Push URL** under **Stores → Configuration → Buckaroo → General Information → GraphQL Configuration**. The URL must lead to the plugin's push endpoint on Magento, with the store code, for example `https://magento.example.com/rest/default/V1/buckaroo/push` for store view `default`. Set it per store view when the store views have their own codes. It is used for every payment placed through GraphQL in that store, including later captures and refunds from the admin. Payments from the Magento checkout keep the normal push URL.
+
+### Not supported
+
+- The [Hyvä React Checkout module](https://github.com/buckaroo-it/Magento2_Hyva) with module 2.0.0.
+- PayLink: the plugin offers it in the Magento admin only.
+- Module 1.1.x and plugin 1.x (see [Requirements](#requirements)).
 
 ### GraphQL Application Server
 
