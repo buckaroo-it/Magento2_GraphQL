@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:P;src:local('Poppins SemiBold'),local('Poppins-SemiBold')}
+html,body{margin:0;padding:0;background:transparent}
+.frame{box-sizing:border-box;width:1880px;height:406px;border:2px solid #e4e7ec;border-radius:40px;background:#fff;
+ display:flex;gap:28px;padding:58px 58px}
+.card{box-sizing:border-box;width:330px;height:288px;border:2px solid #dde1e7;border-radius:28px;padding:32px 28px 0 28px;background:#fff}
+.card.last{background:#f3fbd9;border-color:#c5ea45}
+.num{width:56px;height:56px;border-radius:50%;background:#16325c;color:#c8ee50;font:600 26px P;display:flex;align-items:center;justify-content:center}
+.last .num{background:#c8ee50;color:#16325c}
+.t{font:600 28px P;color:#16325c;margin:16px 0 24px 0;letter-spacing:-0.2px}
+.code{box-sizing:border-box;height:90px;background:#f5f2ee;border-radius:12px;padding:12px 16px;font:22px/32px Menlo,monospace;color:#16325c}
+.last .code{background:#fff}
+.g{color:#7a8594}
+</style></head><body><div class="frame"><div class="card"><div class="num">1</div><div class="t">Read methods</div><div class="code">available_payment_<br>methods</div></div><div class="card"><div class="num">2</div><div class="t">Set the method</div><div class="code">setPaymentMethod<br>OnCart</div></div><div class="card"><div class="num">3</div><div class="t">Place the order</div><div class="code">placeOrder<br><span class="g">+ return URL</span></div></div><div class="card"><div class="num">4</div><div class="t">Pay at Buckaroo</div><div class="code">redirect<br><span class="g">shopper pays</span></div></div><div class="card last"><div class="num">5</div><div class="t">Check the result</div><div class="code">buckarooPayment<br>TransactionStatus</div></div></div></body></html>

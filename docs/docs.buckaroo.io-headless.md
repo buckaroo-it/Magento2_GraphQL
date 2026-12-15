@@ -7,14 +7,9 @@ Source for https://docs.buckaroo.io/docs/magento-2-headless (ReadMe). Paste the 
 page body; it keeps the page's existing images, callout and cards. Keep it in line with README.md of
 buckaroo-it/Magento2_GraphQL: requirements, licence and the method table are the same in both.
 
-The old "Payment flow" image (02-headless-payment-flow.png) shows the 1.x step setBuckarooReturnUrl, so it is left out
-until it is redrawn in the same design with these steps:
-1 Read methods: available_payment_methods
-2 Set the method: setPaymentMethodOnCart
-3 Place the order: placeOrder with buckaroo_return_url, returns redirect and payment_token
-4 Pay at the bank: shopper follows redirect
-5 Check the result: buckarooPaymentTransactionStatus with payment_token
-Then add it under "Checkout with iDEAL | Wero" as <Image src="..." alt="Payment flow" align="center" />.
+The payment flow image is docs/images/headless-payment-flow.png in this repository (redrawn for 2.0.0 in the design of
+the other images; its source is headless-payment-flow.html next to it, rendered at 1880x406). Upload it to ReadMe and
+replace the src of the "Payment flow" image below with the uploaded file's URL.
 -->
 
 <Divider />
@@ -90,6 +85,8 @@ The settings are under **Stores → Configuration → Buckaroo → General Infor
 | Session Cookie SameSite=None | Only for front ends on another domain that keep the Magento session cookie between requests. Leave it off when you use a customer token or a cart id. |
 
 ## Checkout with iDEAL | Wero
+
+<Image src="https://raw.githubusercontent.com/buckaroo-it/Magento2_GraphQL/develop/docs/images/headless-payment-flow.png" alt="Payment flow" align="center" />
 
 The example uses a guest cart. For a logged-in customer, send the customer token in the `Authorization: Bearer <token>` header and use `customerCart` instead of `createGuestCart`.
 
