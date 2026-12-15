@@ -1657,60 +1657,6 @@
           "response": []
         },
         {
-          "name": "PayLink",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
-                  "const json = pm.response.json();",
-                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
-                  "const o = json.data && json.data.placeOrder;",
-                  "if (o && o.orderV2) {",
-                  "  setVar('bk_order_number', o.orderV2.number);",
-                  "  setVar('bk_payment_token', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.payment_token || '' : '');",
-                  "  setVar('redirect_url', o.orderV2.buckaroo_additional ? o.orderV2.buckaroo_additional.redirect || '' : '');",
-                  "  console.log('Order ' + o.orderV2.number + ': open redirect_url in a browser to pay', pm.collectionVariables.get('redirect_url'));",
-                  "}",
-                  "pm.test('order placed', () => {",
-                  "  pm.expect(o && o.orderV2 && o.orderV2.number, JSON.stringify((o && o.errors) || json.errors)).to.be.a('string');",
-                  "  pm.expect((o && o.errors) || [], 'placeOrder errors').to.eql([]); // null on Magento 2.4.9, [] before",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "mutation PlaceOrder($cartId: String!, $payment: PaymentMethodInput!, $returnUrl: String) {\n  setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $payment }) {\n    cart { selected_payment_method { code } prices { grand_total { value } buckaroo_fee { amount_including_tax { value } } } }\n  }\n  placeOrder(input: { cart_id: $cartId, buckaroo_return_url: $returnUrl }) {\n    errors { code message }\n    orderV2 { number buckaroo_additional { redirect transaction_id payment_token data { key value } } }\n  }\n}\n",
-                "variables": "{\n  \"cartId\": \"{{cart_id}}\",\n  \"payment\": {\n    \"code\": \"buckaroo_magento2_paylink\"\n  },\n  \"returnUrl\": \"{{return_url}}\"\n}"
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/graphql",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "graphql"
-              ]
-            },
-            "description": ""
-          },
-          "response": []
-        },
-        {
           "name": "Click to Pay",
           "event": [
             {
