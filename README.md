@@ -30,7 +30,7 @@ This module exposes Buckaroo's payment methods through Magento's GraphQL API, so
 > [!NOTE]
 > The [Hyvä React Checkout module](https://github.com/buckaroo-it/Magento2_Hyva) is not supported with module 2.0.0. It was built on the 1.x schema.
 
-[GraphQL module documentation on docs.buckaroo.io](https://docs.buckaroo.io/docs/magento-2-new-additional-modules-graphql-module)
+[Headless and GraphQL on docs.buckaroo.io](https://docs.buckaroo.io/docs/magento-2-headless)
 
 ---
 

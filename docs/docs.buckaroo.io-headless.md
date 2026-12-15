@@ -3,13 +3,18 @@ title: Headless and GraphQL
 ---
 
 <!--
-Source for the GraphQL page on docs.buckaroo.io (ReadMe),
-https://docs.buckaroo.io/docs/magento-2-new-additional-modules-graphql-module. Paste the content below the front
-matter over the page; keep its slug, the README links to it. Keep it in line with README.md of buckaroo-it/Magento2_GraphQL: requirements, licence and the method table
-are the same in both.
+Source for https://docs.buckaroo.io/docs/magento-2-headless (ReadMe). Paste the content below this comment over the
+page body; it keeps the page's existing images, callout and cards. Keep it in line with README.md of
+buckaroo-it/Magento2_GraphQL: requirements, licence and the method table are the same in both.
 -->
 
-This page is for developers who build their own storefront on Magento 2 (PWA Studio, Vue Storefront, Next.js or a custom app) and take payments with Buckaroo through Magento's GraphQL API. A Luma or Hyvä Checkout shop doesn't need it.
+<Divider />
+
+Build your own checkout on a PWA or custom storefront, with Magento and Buckaroo handling payments behind it.
+
+<Callout icon="fad fa-book-open-lines" theme="info">
+  This page is for developers who build their own storefront on Magento 2 (PWA Studio, Vue Storefront, Next.js or a custom app) and take payments with Buckaroo through Magento's GraphQL API. If you use the standard Magento checkout or Hyvä, you don't need any of this. See [Additional modules](https://docs.buckaroo.io/docs/magento-2-additional-modules).
+</Callout>
 
 ## How it works
 
@@ -21,7 +26,9 @@ The Buckaroo GraphQL module adds Buckaroo's payment methods to Magento's GraphQL
 4. Send the shopper to the redirect URL. After paying, Buckaroo returns the shopper to Magento, which sends them on to your return URL.
 5. On your return page, ask the payment status with the payment token.
 
-Buckaroo confirms every payment to Magento with a push. Magento owns the order status, refunds and captures, the same as in a Luma shop.
+<Image src="https://files.readme.io/c2b202b4f011c4bd4c08988f5d4c98ee8df993fb3247f5b8d6f724006dfb78fc-01-headless-how-it-works.png" alt="Headless - How it works" align="center" />
+
+Buckaroo confirms every payment to Magento with a push. Magento owns the order status, refunds and captures, the same as in a Luma shop. Second Chance, refunds, order statuses and push handling all run in Magento and behave normally.
 
 ## Requirements
 
@@ -38,8 +45,12 @@ Only the latest release of the GraphQL module is supported. Module 1.1.x, for pl
 Also make sure that:
 
 - the payment methods you want to offer are enabled in the plugin (methods that are off are not returned);
-- Buckaroo can reach Magento for the push (see [Push URL](#push-url));
+- Buckaroo can reach Magento for the push, and Buckaroo's push IPs are allowlisted on your **Magento backend** (see [Push URL](#push-url) and [Connect your Buckaroo account](https://docs.buckaroo.io/docs/magento-2-connect-your-account#push-messages));
 - your storefront has a page the shopper returns to after paying.
+
+<Callout icon="⚠️" theme="warn">
+  The push and the return go to different servers. The push URL points at Magento; the return URL points at your storefront. In a headless setup it's your Magento backend that needs to be reachable by Buckaroo, which is easy to overlook when your storefront is the only thing you think of as "the site".
+</Callout>
 
 ## Install
 
@@ -88,6 +99,8 @@ query {
 ```
 
 Each Buckaroo method returns its checkout configuration in `buckaroo_additional`: title, logo, test mode and the keys in the [Payment method reference](#payment-method-reference). Other payment providers' methods return an empty list.
+
+<Image src="https://files.readme.io/346a1b2d38f92000ff5685ec0ffec1c3cd054b35355fc59bed8ec60a8a142fd0-02-headless-payment-flow.png" alt="Payment flow example" align="center" />
 
 ### 3. Set the method and place the order
 
@@ -143,7 +156,9 @@ Redirect the shopper to `redirect`. After paying (or cancelling), Buckaroo retur
 
 ### 5. Show the result
 
-The return alone doesn't prove the payment. On the return page, ask the status with the token:
+<Image src="https://files.readme.io/8e3fe9fde289e003600136a5204fa12c70669ccb10c984522d8c91d76782a676-03-headless-return.png" align="center" />
+
+The return alone doesn't prove the payment: the shopper may come back before the push is processed, or not come back at all while the payment still succeeds. On the return page, ask the status with the token:
 
 ```graphql
 mutation {
@@ -280,6 +295,8 @@ These need a front-end SDK or a device, and are described with examples in the [
 - Point of Sale (`Pos-Terminal-Id` cookie);
 - error codes in `extensions.code`.
 
+Google Analytics client ID tracking reads the shopper's browser cookies on the request to Magento and passes them through the payment redirect. A storefront on another domain doesn't send those cookies to Magento, so handle that tracking in your own front end.
+
 ## Not supported
 
 - The Hyvä React Checkout module with GraphQL module 2.0.0.
@@ -289,3 +306,21 @@ These need a front-end SDK or a device, and are described with examples in the [
 ## Narrowing down a problem
 
 Place the same order in a Luma checkout on the same shop. If it fails there too, the cause is in the plugin or its configuration; if it works there, look at the GraphQL requests of your storefront. When you contact [support@buckaroo.nl](mailto:support@buckaroo.nl), include the Magento, plugin and module versions, the request you sent and the response you got.
+
+<Image src="https://files.readme.io/9995326aa9846e2520916873c783e6a5e28585ab40dbd8d60886039e549e2b35-04-headless-narrow-down.png" alt="Headless - Narrow down" align="center" />
+
+<Divider color="stone" />
+
+<Cards columns="3">
+  <Card title="Connect your account" href="/docs/magento-2-connect-your-account" icon="fa-key">
+    Push URLs and credentials.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/magento-2-troubleshooting" icon="fa-wrench">
+    Diagnose payment problems.
+  </Card>
+
+  <Card title="GraphQL module" href="https://github.com/buckaroo-it/Magento2_GraphQL" icon="fa-github" target="_blank">
+    Source and issues on GitHub.
+  </Card>
+</Cards>
