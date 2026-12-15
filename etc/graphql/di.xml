@@ -85,4 +85,7 @@
     <type name="Buckaroo\Magento2\Gateway\Command\GatewayCommand">
         <plugin name="buckaroo_graphql_record_failure" type="Buckaroo\Magento2Graphql\Plugin\Gateway\RecordFailure" />
     </type>
+    <type name="Buckaroo\Magento2\Model\Idin\VerificationGuard">
+        <plugin name="buckaroo_graphql_record_idin_refusal" type="Buckaroo\Magento2Graphql\Plugin\Idin\RecordIdinRefusal" />
+    </type>
 </config>

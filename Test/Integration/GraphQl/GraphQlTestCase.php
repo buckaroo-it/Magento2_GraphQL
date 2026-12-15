@@ -27,6 +27,7 @@ use Buckaroo\Magento2\Gateway\Http\Client\Json;
 use Buckaroo\Magento2\Model\Adapter\BuckarooAdapter;
 use Buckaroo\Magento2Graphql\Test\Integration\Fake\FakeBuckarooAdapter;
 use Buckaroo\Magento2Graphql\Test\Integration\Fake\FakeStatusClient;
+use Magento\Customer\Model\Session;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\State;
 use Magento\Framework\App\Config\ReinitableConfigInterface;
@@ -114,6 +115,8 @@ abstract class GraphQlTestCase extends TestCase
     {
         $this->objectManager->removeSharedInstance(BuckarooAdapter::class);
         $this->objectManager->removeSharedInstance(Json::class);
+        // A request with a customer token puts the customer in the session, which outlives the test
+        $this->objectManager->get(Session::class)->clearStorage();
 
         $writer = $this->objectManager->get(WriterInterface::class);
         foreach (array_keys($this->config()) as $path) {
@@ -166,11 +169,12 @@ abstract class GraphQlTestCase extends TestCase
      *
      * @param string $query
      * @param array $variables
+     * @param array $headers
      * @return array
      */
-    protected function graphQlData(string $query, array $variables = []): array
+    protected function graphQlData(string $query, array $variables = [], array $headers = []): array
     {
-        $result = $this->graphQl($query, $variables);
+        $result = $this->graphQl($query, $variables, $headers);
         $this->assertArrayNotHasKey('errors', $result, (string)json_encode($result['errors'] ?? null));
         return $result['data'];
     }
@@ -206,9 +210,10 @@ abstract class GraphQlTestCase extends TestCase
      * Select the flat rate shipping method on the cart through GraphQL
      *
      * @param string $cartId
+     * @param array $headers
      * @return void
      */
-    protected function selectFlatRate(string $cartId): void
+    protected function selectFlatRate(string $cartId, array $headers = []): void
     {
         $this->graphQlData(
             'mutation($cartId: String!) {
@@ -216,7 +221,8 @@ abstract class GraphQlTestCase extends TestCase
                 cart { id }
               }
             }',
-            ['cartId' => $cartId]
+            ['cartId' => $cartId],
+            $headers
         );
     }
 }

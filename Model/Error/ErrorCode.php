@@ -44,6 +44,9 @@ class ErrorCode
     /** The Buckaroo credentials or configuration are missing or invalid */
     public const CONFIGURATION = 'BUCKAROO_CONFIGURATION';
 
+    /** The cart needs iDIN age verification before the order can be placed */
+    public const IDIN_REQUIRED = 'BUCKAROO_IDIN_REQUIRED';
+
     /** Too many requests for this cart or address; try again later */
     public const TOO_MANY_REQUESTS = 'BUCKAROO_TOO_MANY_REQUESTS';
 
