@@ -3,8 +3,9 @@ title: Headless and GraphQL
 ---
 
 <!--
-Source for https://docs.buckaroo.io/docs/magento-2-headless (ReadMe). Paste the content below the front matter into
-the page. Keep it in line with README.md of buckaroo-it/Magento2_GraphQL: requirements, licence and the method table
+Source for the GraphQL page on docs.buckaroo.io (ReadMe),
+https://docs.buckaroo.io/docs/magento-2-new-additional-modules-graphql-module. Paste the content below the front
+matter over the page; keep its slug, the README links to it. Keep it in line with README.md of buckaroo-it/Magento2_GraphQL: requirements, licence and the method table
 are the same in both.
 -->
 
@@ -51,6 +52,8 @@ php bin/magento setup:upgrade
 php bin/magento cache:flush
 ```
 
+From module 1.1.x and plugin 1.x, upgrade both with `composer require buckaroo/magento2:^2.8 buckaroo/magento2graphql:^2.0 -W`, then run `setup:upgrade` and `cache:flush`.
+
 ## Configuration
 
 The settings are under **Stores → Configuration → Buckaroo → General Information → GraphQL Configuration**:
@@ -68,7 +71,7 @@ The example uses a guest cart. For a logged-in customer, send the customer token
 
 ### 1. Prepare the cart
 
-Use Magento's own mutations: `createGuestCart`, `addProductsToCart`, `setShippingAddressesOnCart`, `setBillingAddressOnCart`, `setGuestEmailOnCart` and `setShippingMethodsOnCart`. See [Magento's checkout tutorial](https://developer.adobe.com/commerce/webapi/graphql/tutorials/checkout/).
+Use Magento's own mutations: `createGuestCart`, `addProductsToCart`, `setShippingAddressesOnCart`, `setBillingAddressOnCart`, `setGuestEmailOnCart` (guests only: a customer cart uses the customer's e-mail) and `setShippingMethodsOnCart`. See [Magento's checkout tutorial](https://developer.adobe.com/commerce/webapi/graphql/tutorials/checkout/).
 
 ### 2. List the payment methods
 
@@ -128,6 +131,8 @@ mutation {
 } }
 ```
 
+`placeOrder.errors` is an empty list on Magento 2.4.7 and 2.4.8 and null on 2.4.9 when the order is placed: treat both as no errors.
+
 - Store `payment_token` with the order in your front end. Only `placeOrder` returns it.
 - A refused payment comes back in `placeOrder.errors`, with code `BUCKAROO_PAYMENT_REJECTED`, `BUCKAROO_METHOD_UNAVAILABLE` or `BUCKAROO_UNKNOWN`. Always request `errors { code message }`.
 - A return URL on a host that is not allowed is refused with a GraphQL error, code `BUCKAROO_VALIDATION`, before anything is sent to Buckaroo.
@@ -166,6 +171,8 @@ mutation {
 | `redirect_to_success_page` | The payment succeeded (`payment_status` `success`, `status_code` 190). Show the success page for `order_number`. |
 | `redirect_to_cart` | The payment failed or was cancelled. The order is cancelled and `cart_id` is the shopper's cart, active again: let them pay with another method. |
 | `awaiting_confirmation` | Not final yet, as above. Show a processing state and ask again in a few seconds; the push updates the order. |
+
+`cart_id` is null when the cart cannot be given back: it was already placed again, or the customer already put items in another cart. Use `customerCart` or a new cart then.
 
 For a customer order, send the customer's token with this request as well.
 
@@ -268,7 +275,7 @@ The business fields (`is_b2b`, `businessMethod`) depend on the method's settings
 These need a front-end SDK or a device, and are described with examples in the [module README](https://github.com/buckaroo-it/Magento2_GraphQL#usage):
 
 - cards with Hosted Fields and Click to Pay (`buckarooHostedFieldsToken`, `buckarooClickToPayToken`);
-- Apple Pay, Google Pay, PayPal Express and iDEAL Fast Checkout, on the product page (`buckarooCreateExpressCart`) and the cart page (`buckarooSetExpressAddress`);
+- express buttons for Apple Pay, Google Pay, PayPal Express and iDEAL Fast Checkout: `buckarooCreateExpressCart` creates the separate cart a product-page button needs; PayPal Express and iDEAL Fast Checkout set the address with `buckarooSetExpressAddress` on either page; Apple Pay and Google Pay use Magento's `estimateShippingMethods` and `estimateTotals`;
 - the payment fee (`prices.buckaroo_fee`);
 - Point of Sale (`Pos-Terminal-Id` cookie);
 - error codes in `extensions.code`.
@@ -276,7 +283,7 @@ These need a front-end SDK or a device, and are described with examples in the [
 ## Not supported
 
 - The Hyvä React Checkout module with GraphQL module 2.0.0.
-- PayLink: the plugin offers it in the Magento admin only.
+- PayLink: the plugin offers it in the Magento admin only. `setPaymentMethodOnCart` refuses it.
 - GraphQL module 1.1.x and plugin 1.x.
 
 ## Narrowing down a problem

@@ -30,7 +30,7 @@ This module exposes Buckaroo's payment methods through Magento's GraphQL API, so
 > [!NOTE]
 > The [Hyvä React Checkout module](https://github.com/buckaroo-it/Magento2_Hyva) is not supported with module 2.0.0. It was built on the 1.x schema.
 
-[Headless and GraphQL on docs.buckaroo.io](https://docs.buckaroo.io/docs/magento-2-headless)
+[GraphQL module documentation on docs.buckaroo.io](https://docs.buckaroo.io/docs/magento-2-new-additional-modules-graphql-module)
 
 ---
 
@@ -45,7 +45,7 @@ This module exposes Buckaroo's payment methods through Magento's GraphQL API, so
 
 The module needs Magento's GraphQL modules `Magento_GraphQl`, `Magento_QuoteGraphQl`, `Magento_SalesGraphQl`, `Magento_CustomerGraphQl` and `Magento_StoreGraphQl`. They are part of every Magento 2.4 install. Composer refuses the module on Magento older than 2.4.7, on PHP older than 8.1 and next to plugin 1.x. Newer Magento and PHP versions are allowed, but only the versions in the table are tested.
 
-Only the latest release of this module is supported. Module 1.1.x, for plugin 1.x, is no longer supported: upgrade to plugin 2.8 and module 2.0.0 (see the upgrade notes under [Placing an order](#placing-an-order)). You also need a Buckaroo account — don't have one yet? [Request an account](https://www.buckaroo.nl/start).
+Only the latest release of this module is supported. Module 1.1.x, for plugin 1.x, is no longer supported: upgrade to plugin 2.8 and module 2.0.0 with the command under [Upgrade](#upgrade), and read the upgrade notes under [Placing an order](#placing-an-order). You also need a Buckaroo account — don't have one yet? [Request an account](https://www.buckaroo.nl/start).
 
 ---
 
@@ -70,6 +70,14 @@ php bin/magento setup:upgrade
 php bin/magento cache:flush
 ```
 
+From module 1.1.x and plugin 1.x, change both constraints:
+
+```bash
+composer require buckaroo/magento2:^2.8 buckaroo/magento2graphql:^2.0 -W
+php bin/magento setup:upgrade
+php bin/magento cache:flush
+```
+
 > [!TIP]
 > Always test an upgrade on a staging environment first.
 
@@ -77,7 +85,7 @@ php bin/magento cache:flush
 
 ## Usage
 
-Payment methods are enabled and configured in the main plugin, under **Stores → Configuration → Buckaroo → Payment Methods** in the Magento admin. This module only exposes them; it has no settings of its own.
+Payment methods are enabled and configured in the main plugin, under **Stores → Configuration → Buckaroo → Payment Methods** in the Magento admin. This module exposes them. Its own settings (allowed return hosts, return URL, push URL, session cookie) are under **Stores → Configuration → Buckaroo → General Information → GraphQL Configuration**: see [Placing an order](#placing-an-order), [Push URL](#push-url) and [Front ends without a Magento session](#front-ends-without-a-magento-session).
 
 ### Postman collection
 
@@ -195,6 +203,8 @@ With `methodCode` `buckaroo_magento2_ideal`, the response looks like this:
   }
 } }
 ```
+
+`placeOrder.errors` is an empty list on Magento 2.4.7 and 2.4.8 and null on 2.4.9 when the order is placed: treat both as no errors.
 
 A refused payment comes back in `placeOrder.errors`. Store the returned `payment_token` with the order in your front end (it is returned only by `placeOrder`), then redirect the customer to the `redirect` URL to complete the payment.
 
@@ -613,7 +623,7 @@ Buckaroo confirms every payment with a push to Magento, which updates the order.
 ### Not supported
 
 - The [Hyvä React Checkout module](https://github.com/buckaroo-it/Magento2_Hyva) with module 2.0.0.
-- PayLink: the plugin offers it in the Magento admin only.
+- PayLink: the plugin offers it in the Magento admin only. `setPaymentMethodOnCart` refuses it.
 - Module 1.1.x and plugin 1.x (see [Requirements](#requirements)).
 
 ### GraphQL Application Server
