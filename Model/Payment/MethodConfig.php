@@ -25,6 +25,8 @@ namespace Buckaroo\Magento2Graphql\Model\Payment;
 
 use Buckaroo\Magento2\Model\ConfigProvider\Method\Factory as MethodConfigProviderFactory;
 use Buckaroo\Magento2Graphql\Model\Express\ExpressConfig;
+use Magento\Framework\App\Area;
+use Magento\Framework\View\DesignInterface;
 
 /**
  * Checkout configuration of a Buckaroo payment method for available_payment_methods.buckaroo_additional.
@@ -35,6 +37,9 @@ use Buckaroo\Magento2Graphql\Model\Express\ExpressConfig;
  * method. Values are flattened into the key/value(s) list of BuckarooAdditionalData:
  * scalars become value, lists of objects with a code (issuers, cards, giftcards, genders) become
  * values, lists of scalars become a comma separated value and nested objects become "parent.child" keys.
+ *
+ * The configuration is built with the store's frontend theme, as in the Luma checkout, so logo and image
+ * URLs point to the storefront theme instead of the graphql area, which has no theme and no static files.
  */
 class MethodConfig
 {
@@ -54,13 +59,23 @@ class MethodConfig
     private ExpressConfig $expressConfig;
 
     /**
+     * @var DesignInterface
+     */
+    private DesignInterface $design;
+
+    /**
      * @param MethodConfigProviderFactory $configProviderFactory
      * @param ExpressConfig $expressConfig
+     * @param DesignInterface $design
      */
-    public function __construct(MethodConfigProviderFactory $configProviderFactory, ExpressConfig $expressConfig)
-    {
+    public function __construct(
+        MethodConfigProviderFactory $configProviderFactory,
+        ExpressConfig $expressConfig,
+        DesignInterface $design
+    ) {
         $this->configProviderFactory = $configProviderFactory;
         $this->expressConfig = $expressConfig;
+        $this->design = $design;
     }
 
     /**
@@ -77,7 +92,7 @@ class MethodConfig
             return [];
         }
 
-        $config = $this->configProviderFactory->get($methodCode)->getConfig();
+        $config = $this->getFrontendConfig($methodCode);
         $methodConfig = $config['payment']['buckaroo'][$methodCode] ?? [];
 
         if (!is_array($methodConfig) || $methodConfig === []) {
@@ -86,6 +101,38 @@ class MethodConfig
 
         // The express button settings are not part of the checkout configuration in the plugin
         return array_merge($this->flatten($methodConfig), $this->expressConfig->getEntries($methodCode));
+    }
+
+    /**
+     * The checkout configuration of a method, built with the store's frontend theme
+     *
+     * Only the design area and theme are switched (not a full store emulation), so locale and translations
+     * are not reloaded for every method in available_payment_methods.
+     *
+     * @param string $methodCode
+     * @return array
+     */
+    private function getFrontendConfig(string $methodCode): array
+    {
+        $configProvider = $this->configProviderFactory->get($methodCode);
+
+        $area = $this->design->getArea();
+        $theme = $this->design->getDesignTheme();
+        try {
+            try {
+                $this->design->setDesignTheme(
+                    $this->design->getConfigurationDesignTheme(Area::AREA_FRONTEND),
+                    Area::AREA_FRONTEND
+                );
+            } catch (\Exception $e) {
+                // No storefront theme can be loaded (e.g. a headless shop without one): keep the current design
+                $this->design->setDesignTheme($theme, $area);
+            }
+
+            return $configProvider->getConfig();
+        } finally {
+            $this->design->setDesignTheme($theme, $area);
+        }
     }
 
     /**

@@ -27,6 +27,8 @@ use Buckaroo\Magento2\Model\ConfigProvider\Method\AbstractConfigProvider;
 use Buckaroo\Magento2\Model\ConfigProvider\Method\Factory;
 use Buckaroo\Magento2Graphql\Model\Express\ExpressConfig;
 use Buckaroo\Magento2Graphql\Model\Payment\MethodConfig;
+use Magento\Framework\View\Design\ThemeInterface;
+use Magento\Framework\View\DesignInterface;
 use PHPUnit\Framework\TestCase;
 
 class MethodConfigTest extends TestCase
@@ -62,7 +64,9 @@ class MethodConfigTest extends TestCase
         $factory = $this->createMock(Factory::class);
         $factory->method('has')->willReturn(false);
         $factory->expects($this->never())->method('get');
-        $config = new MethodConfig($factory, $this->createMock(ExpressConfig::class));
+        $design = $this->createMock(DesignInterface::class);
+        $design->expects($this->never())->method('setDesignTheme');
+        $config = new MethodConfig($factory, $this->createMock(ExpressConfig::class), $design);
 
         $this->assertSame([], $config->get('checkmo'));
         $this->assertSame([], $config->get('buckaroo_magento2_unknown'));
@@ -88,14 +92,133 @@ class MethodConfigTest extends TestCase
         $this->assertSame([], $this->methodConfig('buckaroo_magento2_paypal', [], $express)->get('buckaroo_magento2_paypal'));
     }
 
-    private function methodConfig(string $code, array $methodConfig, ?ExpressConfig $express = null): MethodConfig
+    public function testTheConfigIsBuiltWithTheFrontendThemeOfTheStore(): void
     {
+        $graphqlTheme = $this->createMock(ThemeInterface::class);
+        $state = ['area' => 'graphql', 'theme' => $graphqlTheme];
+        $design = $this->design($state);
+        $design->method('getConfigurationDesignTheme')->with('frontend')->willReturn('7');
+
         $provider = $this->createMock(AbstractConfigProvider::class);
-        $provider->method('getConfig')->willReturn(['payment' => ['buckaroo' => [$code => $methodConfig]]]);
+        $provider->method('getConfig')->willReturnCallback(function () use (&$state) {
+            $logo = $state['area'] . '/' . $state['theme'];
+            return ['payment' => ['buckaroo' => ['buckaroo_magento2_ideal' => ['logo' => $logo]]]];
+        });
+
+        $config = new MethodConfig(
+            $this->factory('buckaroo_magento2_ideal', $provider),
+            $this->createMock(ExpressConfig::class),
+            $design
+        );
+
+        $this->assertSame([['key' => 'logo', 'value' => 'frontend/7']], $config->get('buckaroo_magento2_ideal'));
+        $this->assertSame(['area' => 'graphql', 'theme' => $graphqlTheme], $state);
+    }
+
+    public function testTheDesignIsRestoredWhenTheConfigFails(): void
+    {
+        $graphqlTheme = $this->createMock(ThemeInterface::class);
+        $state = ['area' => 'graphql', 'theme' => $graphqlTheme];
+        $design = $this->design($state);
+        $design->method('getConfigurationDesignTheme')->willReturn('7');
+
+        $provider = $this->createMock(AbstractConfigProvider::class);
+        $provider->method('getConfig')->willThrowException(new \RuntimeException('config failed'));
+
+        $config = new MethodConfig(
+            $this->factory('buckaroo_magento2_ideal', $provider),
+            $this->createMock(ExpressConfig::class),
+            $design
+        );
+
+        try {
+            $config->get('buckaroo_magento2_ideal');
+            $this->fail('The config error was swallowed');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('config failed', $e->getMessage());
+        }
+        $this->assertSame(['area' => 'graphql', 'theme' => $graphqlTheme], $state);
+    }
+
+    public function testTheCurrentDesignIsKeptWhenTheFrontendThemeCannotBeLoaded(): void
+    {
+        $graphqlTheme = $this->createMock(ThemeInterface::class);
+        $state = ['area' => 'graphql', 'theme' => $graphqlTheme];
+        $design = $this->createMock(DesignInterface::class);
+        $design->method('getArea')->willReturnCallback(function () use (&$state) {
+            return $state['area'];
+        });
+        $design->method('getDesignTheme')->willReturnCallback(function () use (&$state) {
+            return $state['theme'];
+        });
+        $design->method('getConfigurationDesignTheme')->willReturn('Magento/luma');
+        // Like Magento's Design: the area changes first, then loading the theme fails
+        $design->method('setDesignTheme')->willReturnCallback(function ($theme, $area) use (&$state, $design) {
+            $state = ['area' => $area, 'theme' => null];
+            if (is_string($theme)) {
+                throw new \LogicException('Unable to load theme by specified key');
+            }
+            $state['theme'] = $theme;
+            return $design;
+        });
+
+        $provider = $this->createMock(AbstractConfigProvider::class);
+        $provider->method('getConfig')->willReturnCallback(function () use (&$state) {
+            $logo = $state['area'] . ($state['theme'] === null ? ' without theme' : '');
+            return ['payment' => ['buckaroo' => ['buckaroo_magento2_ideal' => ['logo' => $logo]]]];
+        });
+
+        $config = new MethodConfig(
+            $this->factory('buckaroo_magento2_ideal', $provider),
+            $this->createMock(ExpressConfig::class),
+            $design
+        );
+
+        $this->assertSame([['key' => 'logo', 'value' => 'graphql']], $config->get('buckaroo_magento2_ideal'));
+        $this->assertSame(['area' => 'graphql', 'theme' => $graphqlTheme], $state);
+    }
+
+    /**
+     * A design mock that keeps its area and theme in $state
+     *
+     * @param array $state
+     * @return DesignInterface&\PHPUnit\Framework\MockObject\MockObject
+     */
+    private function design(array &$state): DesignInterface
+    {
+        $design = $this->createMock(DesignInterface::class);
+        $design->method('getArea')->willReturnCallback(function () use (&$state) {
+            return $state['area'];
+        });
+        $design->method('getDesignTheme')->willReturnCallback(function () use (&$state) {
+            return $state['theme'];
+        });
+        $design->method('setDesignTheme')->willReturnCallback(function ($theme, $area) use (&$state, $design) {
+            $state = ['area' => $area, 'theme' => $theme];
+            return $design;
+        });
+
+        return $design;
+    }
+
+    private function factory(string $code, AbstractConfigProvider $provider): Factory
+    {
         $factory = $this->createMock(Factory::class);
         $factory->method('has')->willReturn(true);
         $factory->method('get')->with($code)->willReturn($provider);
 
-        return new MethodConfig($factory, $express ?? $this->createMock(ExpressConfig::class));
+        return $factory;
+    }
+
+    private function methodConfig(string $code, array $methodConfig, ?ExpressConfig $express = null): MethodConfig
+    {
+        $provider = $this->createMock(AbstractConfigProvider::class);
+        $provider->method('getConfig')->willReturn(['payment' => ['buckaroo' => [$code => $methodConfig]]]);
+
+        return new MethodConfig(
+            $this->factory($code, $provider),
+            $express ?? $this->createMock(ExpressConfig::class),
+            $this->createMock(DesignInterface::class)
+        );
     }
 }
