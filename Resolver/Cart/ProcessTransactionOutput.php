@@ -34,8 +34,7 @@ use Buckaroo\Magento2\Helper\Data as BuckarooData;
 use Buckaroo\Magento2\Observer\AddInTestModeMessage;
 use Magento\Sales\Model\Order;
 use Buckaroo\Magento2\Model\Transaction\Status\ProcessResponse;
-use Buckaroo\Magento2Graphql\Model\PaymentToken;
-use Magento\Sales\Api\OrderRepositoryInterface;
+use Buckaroo\Magento2Graphql\Model\PaymentTokenOrder;
 use Buckaroo\Magento2\Model\Service\Order as OrderService;
 use Buckaroo\Magento2Graphql\Model\CartRestorer;
 use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
@@ -76,14 +75,9 @@ class ProcessTransactionOutput implements ResolverInterface
     protected $accountConfig;
 
     /**
-     * @var PaymentToken
+     * @var PaymentTokenOrder
      */
-    private PaymentToken $paymentToken;
-
-    /**
-     * @var OrderRepositoryInterface
-     */
-    private OrderRepositoryInterface $orderRepository;
+    private PaymentTokenOrder $paymentTokenOrder;
 
     /**
      * @var OrderService
@@ -111,8 +105,7 @@ class ProcessTransactionOutput implements ResolverInterface
      * @param Json $client
      * @param Log $logger
      * @param Account $accountConfig
-     * @param PaymentToken $paymentToken
-     * @param OrderRepositoryInterface $orderRepository
+     * @param PaymentTokenOrder $paymentTokenOrder
      * @param OrderService $orderService
      * @param Encryptor $encryptor
      * @param CartRestorer $cartRestorer
@@ -124,8 +117,7 @@ class ProcessTransactionOutput implements ResolverInterface
         Json $client,
         Log $logger,
         Account $accountConfig,
-        PaymentToken $paymentToken,
-        OrderRepositoryInterface $orderRepository,
+        PaymentTokenOrder $paymentTokenOrder,
         OrderService $orderService,
         Encryptor $encryptor,
         CartRestorer $cartRestorer,
@@ -136,8 +128,7 @@ class ProcessTransactionOutput implements ResolverInterface
         $this->client = $client;
         $this->transactionResponseInterfaceFactory = $transactionResponseInterfaceFactory;
         $this->accountConfig = $accountConfig;
-        $this->paymentToken = $paymentToken;
-        $this->orderRepository = $orderRepository;
+        $this->paymentTokenOrder = $paymentTokenOrder;
         $this->orderService = $orderService;
         $this->encryptor = $encryptor;
         $this->cartRestorer = $cartRestorer;
@@ -155,7 +146,7 @@ class ProcessTransactionOutput implements ResolverInterface
         ?array $args = null
     ) {
         try {
-            $order = $this->getOrder($args['input']['payment_token'] ?? null, (int)$context->getUserId());
+            $order = $this->paymentTokenOrder->get($args['input']['payment_token'] ?? null, (int)$context->getUserId());
             $transactionKey = $this->getTransactionKey($order);
 
             $response = $this->doRequest($transactionKey, $order);
@@ -179,30 +170,6 @@ class ProcessTransactionOutput implements ResolverInterface
         } catch (\Throwable $th) {
             throw $this->errorMapper->fromThrowable($th, __METHOD__);
         }
-    }
-
-    /**
-     * Get the order the payment token was issued for, if the caller may see it
-     *
-     * Customer orders also need the token of that customer. Not found and not allowed get the same
-     * answer, so the response does not reveal whether an order exists.
-     *
-     * @param mixed $paymentToken
-     * @param int $userId
-     * @return Order
-     * @throws \Magento\Framework\Exception\LocalizedException
-     */
-    private function getOrder($paymentToken, int $userId): Order
-    {
-        $orderId = $this->paymentToken->getOrderId($paymentToken);
-        $order = $orderId !== null ? $this->orderRepository->get($orderId) : null;
-
-        $customerId = $order ? (int)$order->getCustomerId() : 0;
-        if (!$order instanceof Order || ($customerId > 0 && $customerId !== $userId)) {
-            throw $this->errorMapper->create(ErrorCode::NOT_FOUND, __('No order found for this payment token'));
-        }
-
-        return $order;
     }
 
     /**

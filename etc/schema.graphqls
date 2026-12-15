@@ -29,6 +29,10 @@ type Mutation {
         input: BuckarooPaymentTransactionInput!
     ): BuckarooPaymentTransactionOutput @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\ProcessTransactionOutput")
 
+    buckarooRestoreCart(
+        input: BuckarooRestoreCartInput!
+    ): BuckarooRestoreCartOutput @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\RestoreCart") @doc(description: "Give the cart back to a shopper who left the Buckaroo payment page without paying. Works with Keep cart alive enabled; the unpaid order is cancelled when the next order is placed from the cart")
+
     setBuckarooReturnUrl(
         input: BuckarooReturnUrlInput!
     ): BuckarooReturnUrl @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\SetReturnUrl") @deprecated(reason: "Send buckaroo_return_url with placeOrder instead.")
@@ -97,6 +101,14 @@ type GiftcardTransaction {
 
 input BuckarooPaymentTransactionInput {
   payment_token: String! @doc(description: "The payment_token returned by placeOrder in buckaroo_additional")
+}
+
+input BuckarooRestoreCartInput {
+  payment_token: String! @doc(description: "The payment_token returned by placeOrder in buckaroo_additional")
+}
+
+type BuckarooRestoreCartOutput {
+  cart_id: String! @doc(description: "The masked id of the restored cart. Works without a session; use it with the customer token for customer carts")
 }
 
 type BuckarooPaymentTransactionOutput {

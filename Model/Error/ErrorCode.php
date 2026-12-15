@@ -50,6 +50,9 @@ class ErrorCode
     /** Too many requests for this cart or address; try again later */
     public const TOO_MANY_REQUESTS = 'BUCKAROO_TOO_MANY_REQUESTS';
 
+    /** The cart of the order cannot be given back: the order is paid, being paid, or keeps its cart */
+    public const CART_NOT_RESTORABLE = 'BUCKAROO_CART_NOT_RESTORABLE';
+
     /** Anything else */
     public const UNKNOWN = 'BUCKAROO_UNKNOWN';
 }

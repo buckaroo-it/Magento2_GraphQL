@@ -36,6 +36,7 @@ use Buckaroo\Magento2Graphql\Model\Error\BuckarooErrorInterface;
 use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
 use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 use Buckaroo\Magento2Graphql\Model\PaymentToken;
+use Buckaroo\Magento2Graphql\Model\PaymentTokenOrder;
 use Buckaroo\Magento2Graphql\Resolver\Cart\ProcessTransactionOutput;
 use Magento\Framework\Encryption\Encryptor;
 use Magento\Framework\GraphQl\Config\Element\Field;
@@ -290,8 +291,7 @@ class ProcessTransactionOutputTest extends TestCase
             $client,
             $this->createMock(Log::class),
             $account ?? $this->keyedAccount(),
-            $paymentToken,
-            $repository,
+            new PaymentTokenOrder($paymentToken, $repository, new ErrorMapper($this->createMock(Log::class))),
             $orderService,
             $encryptor,
             $cartRestorer ?? $this->createMock(CartRestorer::class),
@@ -337,8 +337,7 @@ class ProcessTransactionOutputTest extends TestCase
             $this->createMock(Json::class),
             $this->createMock(Log::class),
             $this->createMock(Account::class),
-            $paymentToken,
-            $repository,
+            new PaymentTokenOrder($paymentToken, $repository, new ErrorMapper($this->createMock(Log::class))),
             $this->createMock(OrderService::class),
             $this->createMock(Encryptor::class),
             $cartRestorer ?? $this->createMock(CartRestorer::class),
