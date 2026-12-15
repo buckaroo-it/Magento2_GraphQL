@@ -37,7 +37,7 @@
 
                 <field id="static_push_url" translate="label comment tooltip" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Static Push URL</label>
-                    <comment>Enter the fixed push URL to use for all GraphQL payment requests (e.g., https://api.example.com/buckaroo/push).</comment>
+                    <comment>Enter the fixed push URL to use for all GraphQL payment requests (e.g., https://magento.example.com/rest/default/V1/buckaroo/push, with the store view code).</comment>
                     <tooltip>This URL will be used instead of the dynamic domain-based URL for GraphQL requests only.</tooltip>
                     <config_path>buckaroo_magento2_graphql/configuration/static_push_url</config_path>
                     <validate>required-entry validate-url</validate>
