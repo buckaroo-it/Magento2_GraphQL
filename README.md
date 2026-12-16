@@ -533,6 +533,27 @@ mutation checkPaymentStatus($input: BuckarooPaymentTransactionInput!) {
 }
 ```
 
+#### Shopper left the payment page without paying
+
+When the shopper comes back from the Buckaroo payment page without paying (browser back button, closed bank page), the order is still pending and the status returns `awaiting_confirmation`. To let the shopper continue, ask for the cart back with the same `payment_token`:
+
+```graphql
+mutation {
+  buckarooRestoreCart(input: { payment_token: "<payment_token from placeOrder>" }) {
+    cart_id
+  }
+}
+```
+
+`cart_id` is the masked id of the shopper's cart, active again with its items, addresses and shipping method. This follows the Luma checkout rules:
+
+- **Keep cart alive** (**Stores → Configuration → Buckaroo → General Information**) must be on (the default), and the payment must be one that sends the shopper to a payment page.
+- The unpaid order stays open, so a late payment is still recorded. When the shopper places the next order from this cart, the plugin cancels the unpaid order, unless Buckaroo has paid it by then.
+- Giftcards and vouchers already paid for the order are given back, but only once Buckaroo reports the payment as failed, cancelled or expired. While the shopper can still complete it at the bank, an order with a giftcard or voucher keeps its cart: the mutation returns `BUCKAROO_CART_NOT_RESTORABLE`, and the front end can ask again later. If a giftcard or voucher cannot be given back, the cart is already open again but the mutation returns `BUCKAROO_CART_NOT_RESTORABLE` with a message to try again; the next call gives back what is left.
+- An order that is already cancelled gets its cart back too, as with `redirect_to_cart`.
+
+A paid or processing order, or one that keeps its cart, returns `BUCKAROO_CART_NOT_RESTORABLE`. If Buckaroo cannot be reached to check the payment, it returns `BUCKAROO_UNKNOWN`; try again. An unknown token, or another customer's order, returns `BUCKAROO_NOT_FOUND`. Use the customer token for customer orders.
+
 #### Front ends without a Magento session
 
 The module does not need the Magento session cookie: a front end that sends a customer token, or only a masked cart id for guests, can place the order, read the status and continue with the returned `cart_id`. Only front ends on another domain that keep the Magento session cookie between requests need **Session Cookie SameSite=None** (**Stores → Configuration → Buckaroo → General Information → GraphQL Configuration**). It is off by default; in 1.x the cookie was always changed.
@@ -595,6 +616,7 @@ Every error from a Buckaroo query or mutation carries a code in `extensions.code
 | `BUCKAROO_IDIN_REQUIRED` | `placeOrder` only: the cart needs iDIN age verification first, see [Age verification (iDIN)](#age-verification-idin). |
 | `BUCKAROO_NOT_FOUND` | The cart, order or payment token does not exist, or it is not the caller's. |
 | `BUCKAROO_UNAUTHORIZED` | The caller may not use this cart, for example a guest using a customer's cart. |
+| `BUCKAROO_CART_NOT_RESTORABLE` | `buckarooRestoreCart` only: the order is paid or being paid, or its cart cannot be given back. |
 | `BUCKAROO_TOO_MANY_REQUESTS` | Too many token requests for this cart or address. Try again later. |
 | `BUCKAROO_CONFIGURATION` | The Buckaroo credentials are missing or were refused. The shop has to fix its configuration. |
 | `BUCKAROO_UNKNOWN` | Anything else. Try again; the cause is in the Buckaroo log. |

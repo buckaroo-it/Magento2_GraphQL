@@ -42,6 +42,16 @@ class FakeBuckarooAdapter extends BuckarooAdapter
     private array $answers = [];
 
     /**
+     * @var array[] Status lookups by transaction key, as built by BuckarooResponses::status()
+     */
+    public array $statuses = [];
+
+    /**
+     * @var string[] Transaction keys whose status was looked up, in order
+     */
+    public array $statusRequests = [];
+
+    /**
      * Forget the requests and answers of an earlier test; the object manager keeps one instance per run
      *
      * @return void
@@ -50,6 +60,8 @@ class FakeBuckarooAdapter extends BuckarooAdapter
     {
         $this->requests = [];
         $this->answers = [];
+        $this->statuses = [];
+        $this->statusRequests = [];
     }
 
     /**
@@ -78,5 +90,24 @@ class FakeBuckarooAdapter extends BuckarooAdapter
         }
 
         return new TransactionResponse(null, $answer($data, $method));
+    }
+
+    /**
+     * @inheritdoc
+     *
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     */
+    public function getTransactionStatus(
+        string $method,
+        ?int $orderStoreId,
+        string $transactionKey,
+        ?bool $originalTransactionWasTest = null
+    ): TransactionResponse {
+        $this->statusRequests[] = $transactionKey;
+        if (!isset($this->statuses[$transactionKey])) {
+            throw new \LogicException(sprintf('Unexpected Buckaroo status request: %s', $transactionKey));
+        }
+
+        return new TransactionResponse(null, $this->statuses[$transactionKey]);
     }
 }

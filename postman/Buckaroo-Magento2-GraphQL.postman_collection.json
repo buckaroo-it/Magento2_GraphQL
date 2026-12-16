@@ -2582,6 +2582,50 @@
           "response": []
         },
         {
+          "name": "Restore cart (shopper left the payment page)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (k, v) => { if (pm.environment.name) { pm.environment.set(k, v); } else { pm.collectionVariables.set(k, v); } };",
+                  "const json = pm.response.json();",
+                  "pm.test('no GraphQL errors', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const r = json.data && json.data.buckarooRestoreCart; if (r && r.cart_id) setVar('cart_id', r.cart_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RestoreCart($token: String!) {\n  buckarooRestoreCart(input: { payment_token: $token }) {\n    cart_id\n  }\n}\n",
+                "variables": "{\n  \"token\": \"{{bk_payment_token}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/graphql",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "When the shopper comes back from the payment page without paying, the order is still pending. This gives the cart back (stored in cart_id) so the shopper can pay again; the unpaid order is cancelled when the next order is placed. Needs Keep cart alive on. A paid order returns BUCKAROO_CART_NOT_RESTORABLE."
+          },
+          "response": []
+        },
+        {
           "name": "Customer order",
           "event": [
             {
