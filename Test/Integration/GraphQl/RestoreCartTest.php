@@ -66,9 +66,9 @@ class RestoreCartTest extends GraphQlTestCase
     }';
 
     /**
-     * @var bool
+     * @var bool|null nullable: the 2.4.7 test framework sets test properties to null after the class
      */
-    private bool $keepCartAlive = true;
+    private ?bool $keepCartAlive = true;
 
     public function testTheCartOfAnOrderLeftOnThePaymentPageIsGivenBack(): void
     {
@@ -165,7 +165,7 @@ class RestoreCartTest extends GraphQlTestCase
     protected function config(): array
     {
         return parent::config() + [
-            'buckaroo_magento2/account/cart_keep_alive' => $this->keepCartAlive ? '1' : '0',
+            'buckaroo_magento2/account/cart_keep_alive' => $this->keepCartAlive !== false ? '1' : '0',
         ];
     }
 
