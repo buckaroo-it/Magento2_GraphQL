@@ -29,6 +29,7 @@ use Buckaroo\Magento2Graphql\Model\Express\ExpressConfig;
 use Buckaroo\Magento2Graphql\Model\Payment\MethodConfig;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class MethodConfigTest extends TestCase
@@ -57,6 +58,79 @@ class MethodConfigTest extends TestCase
             ['key' => 'genderList', 'values' => [['code' => 'male', 'name' => 'He/him', 'img' => null]]],
             ['key' => 'placeholders.cardNumber', 'value' => '1234'],
         ], $config->get('buckaroo_magento2_creditcards'));
+    }
+
+    public function testTheLogoAndIssuersAreTheValuesOfTheConfiguration(): void
+    {
+        $config = $this->methodConfig('buckaroo_magento2_giftcards', [
+            'logo' => 'https://shop/giftcards.svg',
+            'genderList' => [['genderType' => 'male', 'genderTitle' => 'He/him']],
+            'availableGiftcards' => [
+                ['code' => 'boekenbon', 'title' => 'Boekenbon', 'logo' => 'https://shop/boekenbon.svg'],
+                ['code' => 'vvvgiftcard', 'title' => 'VVV'],
+            ],
+        ]);
+
+        $this->assertSame('https://shop/giftcards.svg', $config->getLogo('buckaroo_magento2_giftcards'));
+        $this->assertSame([
+            ['code' => 'boekenbon', 'name' => 'Boekenbon', 'logo' => 'https://shop/boekenbon.svg'],
+            ['code' => 'vvvgiftcard', 'name' => 'VVV', 'logo' => null],
+        ], $config->getIssuers('buckaroo_magento2_giftcards'));
+    }
+
+    /**
+     * @dataProvider issuerKeyProvider
+     */
+    #[DataProvider('issuerKeyProvider')]
+    public function testCardBrandsAreIssuers(string $code, string $key): void
+    {
+        $config = $this->methodConfig($code, [$key => [['code' => 'visa', 'name' => 'Visa', 'img' => 'https://shop/visa.svg']]]);
+
+        $this->assertSame(
+            [['code' => 'visa', 'name' => 'Visa', 'logo' => 'https://shop/visa.svg']],
+            $config->getIssuers($code)
+        );
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function issuerKeyProvider(): array
+    {
+        return [
+            'Creditcards' => ['buckaroo_magento2_creditcards', 'creditcards'],
+            'Creditcard' => ['buckaroo_magento2_creditcard', 'cards'],
+        ];
+    }
+
+    public function testAMethodWithoutLogoOrIssuersGivesNull(): void
+    {
+        $config = $this->methodConfig('buckaroo_magento2_ideal', [
+            'logo' => '',
+            'genderList' => [['genderType' => 'male', 'genderTitle' => 'He/him']],
+        ]);
+
+        $this->assertNull($config->getLogo('buckaroo_magento2_ideal'));
+        $this->assertNull($config->getIssuers('buckaroo_magento2_ideal'));
+        $this->assertNull($config->getLogo('checkmo'));
+    }
+
+    public function testAMethodIsBuiltOncePerRequest(): void
+    {
+        $provider = $this->createMock(AbstractConfigProvider::class);
+        $provider->expects($this->exactly(2))->method('getConfig')
+            ->willReturn(['payment' => ['buckaroo' => ['buckaroo_magento2_ideal' => ['logo' => 'https://shop/ideal.svg']]]]);
+        $config = new MethodConfig(
+            $this->factory('buckaroo_magento2_ideal', $provider),
+            $this->createMock(ExpressConfig::class),
+            $this->createMock(DesignInterface::class)
+        );
+
+        $config->get('buckaroo_magento2_ideal');
+        $config->getLogo('buckaroo_magento2_ideal');
+        $config->getIssuers('buckaroo_magento2_ideal');
+        $config->_resetState();
+        $this->assertSame('https://shop/ideal.svg', $config->getLogo('buckaroo_magento2_ideal'));
     }
 
     public function testReturnsNothingForOtherOrUnknownMethods(): void

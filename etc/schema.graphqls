@@ -150,6 +150,24 @@ type AvailablePaymentMethod {
     buckaroo_additional: [BuckarooAdditionalData]
     @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\AdditionalData")
     @doc(description: "Checkout configuration of this Buckaroo payment method (the same values the Luma checkout receives).")
+    buckaroo_logo: String
+    @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\PaymentMethodLogo")
+    @doc(description: "Logo URL of this Buckaroo payment method, the same as the logo entry of buckaroo_additional. Null for other payment methods.")
+    buckaroo_issuers: [BuckarooIssuer]
+    @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\PaymentMethodIssuers")
+    @doc(description: "Issuers the shopper chooses from (card brands for Creditcards, giftcards for Giftcards), the same as in buckaroo_additional. Null for methods without an issuer list.")
+}
+
+type SelectedPaymentMethod {
+    buckaroo_logo: String
+    @resolver(class: "Buckaroo\\Magento2Graphql\\Resolver\\Cart\\PaymentMethodLogo")
+    @doc(description: "Logo URL of the selected Buckaroo payment method. Null for other payment methods.")
+}
+
+type BuckarooIssuer @doc(description: "An issuer of a Buckaroo payment method") {
+    code: String! @doc(description: "Value to send in the payment method input, e.g. card_type or giftcard_method")
+    name: String! @doc(description: "Name to show the shopper")
+    logo: String @doc(description: "Logo URL, or null")
 }
 
 type Order {

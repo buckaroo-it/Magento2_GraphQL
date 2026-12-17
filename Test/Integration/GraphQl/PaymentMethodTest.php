@@ -72,6 +72,34 @@ class PaymentMethodTest extends GraphQlTestCase
         $this->assertSame([], $this->buckaroo->requests, 'listing methods calls nothing at Buckaroo');
     }
 
+    public function testEveryBuckarooMethodHasItsLogoAsATypedField(): void
+    {
+        $data = $this->graphQlData(
+            'query($cartId: String!) {
+              cart(cart_id: $cartId) {
+                available_payment_methods {
+                  code buckaroo_logo buckaroo_issuers { code name logo } buckaroo_additional { key value }
+                }
+              }
+            }',
+            ['cartId' => $this->maskedId('mask')]
+        );
+
+        $methods = array_column($data['cart']['available_payment_methods'], null, 'code');
+        $this->assertArrayHasKey('buckaroo_magento2_ideal', $methods);
+        foreach ($methods as $code => $method) {
+            if (strpos($code, 'buckaroo_magento2_') !== 0) {
+                $this->assertNull($method['buckaroo_logo'], $code);
+                $this->assertNull($method['buckaroo_issuers'], $code);
+                continue;
+            }
+            $additional = array_column($method['buckaroo_additional'], 'value', 'key');
+            $this->assertNotEmpty($method['buckaroo_logo'], $code . ' has a logo');
+            $this->assertSame($additional['logo'], $method['buckaroo_logo'], $code . ': same as buckaroo_additional');
+        }
+        $this->assertNull($methods['buckaroo_magento2_ideal']['buckaroo_issuers'], 'iDEAL has no issuer list in 2.x');
+    }
+
     public function testIdealCanBeSetOnTheCart(): void
     {
         $cartId = $this->maskedId('mask');
@@ -80,7 +108,7 @@ class PaymentMethodTest extends GraphQlTestCase
         $data = $this->graphQlData(
             'mutation($cartId: String!) {
               setPaymentMethodOnCart(input: {cart_id: $cartId, payment_method: {code: "buckaroo_magento2_ideal"}}) {
-                cart { selected_payment_method { code title } }
+                cart { selected_payment_method { code title buckaroo_logo } }
               }
             }',
             ['cartId' => $cartId]
@@ -89,6 +117,10 @@ class PaymentMethodTest extends GraphQlTestCase
         $this->assertSame(
             'buckaroo_magento2_ideal',
             $data['setPaymentMethodOnCart']['cart']['selected_payment_method']['code']
+        );
+        $this->assertStringContainsString(
+            'ideal',
+            (string)$data['setPaymentMethodOnCart']['cart']['selected_payment_method']['buckaroo_logo']
         );
         $this->assertSame([], $this->buckaroo->requests);
     }

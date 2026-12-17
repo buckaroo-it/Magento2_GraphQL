@@ -26,6 +26,7 @@ namespace Buckaroo\Magento2Graphql\Model\Payment;
 use Buckaroo\Magento2\Model\ConfigProvider\Method\Factory as MethodConfigProviderFactory;
 use Buckaroo\Magento2Graphql\Model\Express\ExpressConfig;
 use Magento\Framework\App\Area;
+use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Magento\Framework\View\DesignInterface;
 
 /**
@@ -40,13 +41,26 @@ use Magento\Framework\View\DesignInterface;
  *
  * The configuration is built with the store's frontend theme, as in the Luma checkout, so logo and image
  * URLs point to the storefront theme instead of the graphql area, which has no theme and no static files.
+ *
+ * buckaroo_logo and buckaroo_issuers read the same entries, so the typed fields never differ from
+ * buckaroo_additional. Each method is built once per request.
  */
-class MethodConfig
+class MethodConfig implements ResetAfterRequestInterface
 {
     /**
      * Keys that only make sense in the Luma checkout (they carry a session form key)
      */
     private const SKIPPED_KEYS = ['redirecturl'];
+
+    /**
+     * Keys of the option lists that are the method's issuers (card brands, giftcards)
+     */
+    private const ISSUER_KEYS = ['cards', 'creditcards', 'availableGiftcards'];
+
+    /**
+     * @var array[] Entries per method code, for this request
+     */
+    private array $entries = [];
 
     /**
      * @var MethodConfigProviderFactory
@@ -85,6 +99,70 @@ class MethodConfig
      * @return array
      */
     public function get(string $methodCode): array
+    {
+        if (!array_key_exists($methodCode, $this->entries)) {
+            $this->entries[$methodCode] = $this->build($methodCode);
+        }
+
+        return $this->entries[$methodCode];
+    }
+
+    /**
+     * The logo URL of a Buckaroo method, the "logo" entry of its configuration
+     *
+     * @param string $methodCode
+     * @return string|null null for other methods, or when the method has no logo
+     */
+    public function getLogo(string $methodCode): ?string
+    {
+        foreach ($this->get($methodCode) as $entry) {
+            if ($entry['key'] === 'logo') {
+                return ($entry['value'] ?? '') !== '' ? $entry['value'] : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The issuers of a Buckaroo method (card brands, giftcards) with code, name and logo
+     *
+     * @param string $methodCode
+     * @return array[]|null null when the method has no issuer list
+     */
+    public function getIssuers(string $methodCode): ?array
+    {
+        foreach ($this->get($methodCode) as $entry) {
+            if (in_array($entry['key'], self::ISSUER_KEYS, true) && isset($entry['values'])) {
+                return array_map(
+                    static fn(array $option): array => [
+                        'code' => $option['code'],
+                        'name' => $option['name'],
+                        'logo' => $option['img'],
+                    ],
+                    $entry['values']
+                );
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function _resetState(): void
+    {
+        $this->entries = [];
+    }
+
+    /**
+     * Build the BuckarooAdditionalData entries of a method
+     *
+     * @param string $methodCode
+     * @return array
+     */
+    private function build(string $methodCode): array
     {
         if (strpos($methodCode, 'buckaroo_magento2_') !== 0
             || !$this->configProviderFactory->has($methodCode)

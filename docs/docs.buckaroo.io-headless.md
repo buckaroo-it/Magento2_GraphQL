@@ -102,6 +102,8 @@ query {
     available_payment_methods {
       code
       title
+      buckaroo_logo
+      buckaroo_issuers { code name logo }
       buckaroo_additional { key value values { name code img } }
     }
   }
@@ -109,6 +111,8 @@ query {
 ```
 
 Each Buckaroo method returns its checkout configuration in `buckaroo_additional`: title, logo, test mode and the keys in the [Payment method reference](#payment-method-reference). Other payment providers' methods return an empty list.
+
+`buckaroo_logo` is the method's logo URL, also on `selected_payment_method`. `buckaroo_issuers` lists what the shopper chooses from (card brands for the card methods, giftcards for Giftcards), with `code`, `name` and `logo`; send the chosen `code` as `card_type` or `giftcard_method`. Both carry the same values as `buckaroo_additional`, and are null where a method has none.
 
 ### 3. Set the method and place the order
 
