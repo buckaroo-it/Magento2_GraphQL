@@ -122,8 +122,10 @@ class UnpaidPaymentCheck
             return self::NOT_SENT;
         }
         if ($this->klarnaReservation->isReservation($order)) {
-            // Buckaroo has no status call for a Klarna reservation; the push has set the order state
-            return $this->unpaid($this->klarnaReservation->getStatusCode($order));
+            // Buckaroo has no status call for a Klarna reservation, and an open order may be one Klarna
+            // already accepted whose push has not arrived; only a cancelled reservation counts as unpaid
+            $statusCode = $this->klarnaReservation->getStatusCode($order);
+            return in_array($statusCode, self::FINAL_UNPAID_STATUSES, true) ? $statusCode : null;
         }
 
         try {

@@ -161,9 +161,10 @@ class UnpaidPaymentCheckTest extends TestCase
     public static function klarnaStateProvider(): array
     {
         return [
-            'shopper left Klarna' => [Order::STATE_NEW, 791],
+            'open: maybe accepted, push not arrived' => [Order::STATE_NEW, null],
             'reservation accepted' => [Order::STATE_PROCESSING, null],
             'reservation refused' => [Order::STATE_CANCELED, 490],
+            'accepted, then put on hold' => [Order::STATE_HOLDED, null],
         ];
     }
 

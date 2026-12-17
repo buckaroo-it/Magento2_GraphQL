@@ -55,8 +55,9 @@ class KlarnaReservation
     /**
      * The Buckaroo status code that matches the order state the push left
      *
-     * 190 once the reservation is accepted, 490 when the order is cancelled, else 791: the shopper is
-     * still at Klarna, or Buckaroo has not sent the push yet.
+     * 190 once the reservation is accepted (also when the merchant then puts the order on hold), 490
+     * when the order is cancelled, else 791: the shopper is still at Klarna, or Buckaroo has not sent
+     * the push yet.
      *
      * @param Order $order
      * @return int
@@ -67,6 +68,7 @@ class KlarnaReservation
             case Order::STATE_PROCESSING:
             case Order::STATE_COMPLETE:
             case Order::STATE_CLOSED:
+            case Order::STATE_HOLDED:
                 return self::STATUS_ACCEPTED;
             case Order::STATE_CANCELED:
                 return self::STATUS_REFUSED;

@@ -291,6 +291,7 @@ class ProcessTransactionOutputTest extends TestCase
                 190,
                 'success',
             ],
+            'Klarna, accepted then put on hold' => ['buckaroo_magento2_klarna', Order::STATE_HOLDED, 190, 'success'],
             'Klarna KP, reservation refused' => ['buckaroo_magento2_klarnakp', Order::STATE_CANCELED, 490, 'failed'],
         ];
     }
