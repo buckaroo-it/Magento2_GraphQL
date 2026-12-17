@@ -73,21 +73,29 @@ class UnpaidPaymentCheck
     private Log $logger;
 
     /**
+     * @var KlarnaReservation
+     */
+    private KlarnaReservation $klarnaReservation;
+
+    /**
      * @param SdkAdapter $adapter
      * @param TransactionMode $transactionMode
      * @param ErrorMapper $errorMapper
      * @param Log $logger
+     * @param KlarnaReservation $klarnaReservation
      */
     public function __construct(
         SdkAdapter $adapter,
         TransactionMode $transactionMode,
         ErrorMapper $errorMapper,
-        Log $logger
+        Log $logger,
+        KlarnaReservation $klarnaReservation
     ) {
         $this->adapter = $adapter;
         $this->transactionMode = $transactionMode;
         $this->errorMapper = $errorMapper;
         $this->logger = $logger;
+        $this->klarnaReservation = $klarnaReservation;
     }
 
     /**
@@ -112,6 +120,10 @@ class UnpaidPaymentCheck
         if ($transactionKey === '') {
             // Nothing was sent to Buckaroo, so nothing can have been paid there
             return self::NOT_SENT;
+        }
+        if ($this->klarnaReservation->isReservation($order)) {
+            // Buckaroo has no status call for a Klarna reservation; the push has set the order state
+            return $this->unpaid($this->klarnaReservation->getStatusCode($order));
         }
 
         try {
@@ -138,8 +150,17 @@ class UnpaidPaymentCheck
             );
         }
 
-        $statusCode = (int)$status->getStatusCode();
+        return $this->unpaid((int)$status->getStatusCode());
+    }
 
+    /**
+     * The status code when it means unpaid, else null
+     *
+     * @param int $statusCode
+     * @return int|null
+     */
+    private function unpaid(int $statusCode): ?int
+    {
         return in_array($statusCode, self::FINAL_UNPAID_STATUSES, true)
             || in_array($statusCode, self::OPEN_STATUSES, true)
             ? $statusCode
