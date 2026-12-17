@@ -27,6 +27,7 @@ use Buckaroo\Magento2\Model\Validator\TransactionMode;
 use Buckaroo\Magento2Graphql\Model\Error\BuckarooErrorInterface;
 use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
 use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
+use Buckaroo\Magento2Graphql\Model\KlarnaReservation;
 use Buckaroo\Magento2Graphql\Model\UnpaidPaymentCheck;
 use Buckaroo\Transaction\Response\TransactionResponse;
 use Magento\Sales\Model\Order;
@@ -34,6 +35,9 @@ use Magento\Sales\Model\Order\Payment;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ */
 class UnpaidPaymentCheckTest extends TestCase
 {
     /**
@@ -132,14 +136,46 @@ class UnpaidPaymentCheckTest extends TestCase
             $adapter,
             $mode,
             new ErrorMapper($this->createMock(Log::class)),
-            $this->createMock(Log::class)
+            $this->createMock(Log::class),
+            new KlarnaReservation()
         );
     }
 
-    private function order(string $transactionKey): Order
+    /**
+     * @dataProvider klarnaStateProvider
+     */
+    #[DataProvider('klarnaStateProvider')]
+    public function testAKlarnaReservationFollowsTheOrderStateWithoutAskingBuckaroo(string $state, ?int $expected): void
+    {
+        $adapter = $this->createMock(SdkAdapter::class);
+        $adapter->expects($this->never())->method('getTransactionStatus');
+
+        $order = $this->order('DATAREQUEST1', 'buckaroo_magento2_klarnakp', $state);
+
+        $this->assertSame($expected, $this->check($adapter)->getUnpaidStatus($order));
+    }
+
+    /**
+     * @return array<string, array{string, int|null}>
+     */
+    public static function klarnaStateProvider(): array
+    {
+        return [
+            'open: maybe accepted, push not arrived' => [Order::STATE_NEW, null],
+            'reservation accepted' => [Order::STATE_PROCESSING, null],
+            'reservation refused' => [Order::STATE_CANCELED, 490],
+            'accepted, then put on hold' => [Order::STATE_HOLDED, null],
+        ];
+    }
+
+    private function order(
+        string $transactionKey,
+        string $method = 'buckaroo_magento2_ideal',
+        string $state = Order::STATE_NEW
+    ): Order
     {
         $payment = $this->createMock(Payment::class);
-        $payment->method('getMethod')->willReturn('buckaroo_magento2_ideal');
+        $payment->method('getMethod')->willReturn($method);
         $payment->method('getAdditionalInformation')->with('buckaroo_original_transaction_key')
             ->willReturn($transactionKey);
         $payment->method('getLastTransId')->willReturn('');
@@ -148,6 +184,7 @@ class UnpaidPaymentCheckTest extends TestCase
         $order->method('getPayment')->willReturn($payment);
         $order->method('getStoreId')->willReturn(3);
         $order->method('getIncrementId')->willReturn('300000900');
+        $order->method('getState')->willReturn($state);
 
         return $order;
     }

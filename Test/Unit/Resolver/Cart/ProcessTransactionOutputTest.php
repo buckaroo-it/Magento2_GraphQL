@@ -32,6 +32,7 @@ use Buckaroo\Magento2\Logging\Log;
 use Buckaroo\Magento2\Model\ConfigProvider\Account;
 use Buckaroo\Magento2\Model\Transaction\Status\ProcessResponse;
 use Buckaroo\Magento2Graphql\Model\CartRestorer;
+use Buckaroo\Magento2Graphql\Model\KlarnaReservation;
 use Buckaroo\Magento2Graphql\Model\Error\BuckarooErrorInterface;
 use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
 use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
@@ -46,6 +47,7 @@ use Magento\GraphQl\Model\Query\ContextInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -53,6 +55,11 @@ use PHPUnit\Framework\TestCase;
  */
 class ProcessTransactionOutputTest extends TestCase
 {
+    /**
+     * @var array[] The data each status response was created with
+     */
+    private array $responseData = [];
+
     public function testUnknownTokenGetsTheGenericError(): void
     {
         $this->expectRefused();
@@ -237,6 +244,58 @@ class ProcessTransactionOutputTest extends TestCase
         }
     }
 
+    /**
+     * @dataProvider klarnaStateProvider
+     */
+    #[DataProvider('klarnaStateProvider')]
+    public function testAKlarnaReservationIsReadFromTheOrderState(
+        string $method,
+        string $state,
+        int $statusCode,
+        string $paymentStatus
+    ): void {
+        $payment = $this->createMock(Payment::class);
+        $payment->method('getMethod')->willReturn($method);
+        $payment->method('getAdditionalInformation')->willReturn('DATAREQUEST1');
+        $order = $this->createMock(Order::class);
+        $order->method('getCustomerId')->willReturn(0);
+        $order->method('getPayment')->willReturn($payment);
+        $order->method('getState')->willReturn($state);
+        $client = $this->createMock(Json::class);
+        $client->expects($this->never())->method('doStatusRequest');
+
+        $result = $this->resolveStatus(
+            $order,
+            $statusCode,
+            ['payment_status' => $paymentStatus, 'status_code' => $statusCode],
+            $this->createMock(OrderService::class),
+            null,
+            null,
+            $client
+        );
+
+        $this->assertSame([['Status' => ['Code' => ['Code' => $statusCode]]]], $this->responseData);
+        $this->assertSame($paymentStatus, $result['payment_status']);
+    }
+
+    /**
+     * @return array<string, array{string, string, int, string}>
+     */
+    public static function klarnaStateProvider(): array
+    {
+        return [
+            'Klarna, shopper still at Klarna' => ['buckaroo_magento2_klarna', Order::STATE_NEW, 791, 'processing'],
+            'Klarna KP, reservation accepted' => [
+                'buckaroo_magento2_klarnakp',
+                Order::STATE_PROCESSING,
+                190,
+                'success',
+            ],
+            'Klarna, accepted then put on hold' => ['buckaroo_magento2_klarna', Order::STATE_HOLDED, 190, 'success'],
+            'Klarna KP, reservation refused' => ['buckaroo_magento2_klarnakp', Order::STATE_CANCELED, 490, 'failed'],
+        ];
+    }
+
     private function keyedAccount(): Account
     {
         $account = $this->createMock(Account::class);
@@ -266,18 +325,24 @@ class ProcessTransactionOutputTest extends TestCase
         array $processResult,
         OrderService $orderService,
         ?CartRestorer $cartRestorer = null,
-        ?Account $account = null
+        ?Account $account = null,
+        ?Json $client = null
     ): array {
         $paymentToken = $this->createMock(PaymentToken::class);
         $paymentToken->method('getOrderId')->willReturn(10);
         $repository = $this->createMock(OrderRepositoryInterface::class);
         $repository->method('get')->willReturn($order);
-        $client = $this->createMock(Json::class);
-        $client->method('doStatusRequest')->willReturn(['Status' => ['Code' => ['Code' => $statusCode]]]);
+        if ($client === null) {
+            $client = $this->createMock(Json::class);
+            $client->method('doStatusRequest')->willReturn(['Status' => ['Code' => ['Code' => $statusCode]]]);
+        }
         $statusResponse = $this->createMock(TransactionStatusResponseInterface::class);
         $statusResponse->method('getStatusCode')->willReturn($statusCode);
         $factory = $this->createMock(TransactionStatusResponseInterfaceFactory::class);
-        $factory->method('create')->willReturn($statusResponse);
+        $factory->method('create')->willReturnCallback(function (array $arguments) use ($statusResponse) {
+            $this->responseData[] = $arguments['data'];
+            return $statusResponse;
+        });
         $processResponse = $this->createMock(ProcessResponse::class);
         $processResponse->method('process')->willReturn($processResult);
         $encryptor = $this->createMock(Encryptor::class);
@@ -295,7 +360,8 @@ class ProcessTransactionOutputTest extends TestCase
             $orderService,
             $encryptor,
             $cartRestorer ?? $this->createMock(CartRestorer::class),
-            new ErrorMapper($this->createMock(Log::class))
+            new ErrorMapper($this->createMock(Log::class)),
+            new KlarnaReservation()
         ))->resolve(
             $this->createMock(Field::class),
             $context,
@@ -341,7 +407,8 @@ class ProcessTransactionOutputTest extends TestCase
             $this->createMock(OrderService::class),
             $this->createMock(Encryptor::class),
             $cartRestorer ?? $this->createMock(CartRestorer::class),
-            new ErrorMapper($this->createMock(Log::class))
+            new ErrorMapper($this->createMock(Log::class)),
+            new KlarnaReservation()
         ))->resolve(
             $this->createMock(Field::class),
             $context,

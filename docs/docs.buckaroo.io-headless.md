@@ -197,6 +197,8 @@ mutation {
 
 `cart_id` is null when the cart cannot be given back: it was already placed again, or the customer already put items in another cart. Use `customerCart` or a new cart then.
 
+For Klarna and Klarna KP, Buckaroo reports the reservation only by push, so the status follows the order: `success` once the reservation is accepted, `failed` when the order is cancelled, and `awaiting_confirmation` until the push arrives. `buckarooRestoreCart` gives a Klarna order's cart back only once the order is cancelled.
+
 For a customer order, send the customer's token with this request as well.
 
 ### 6. The shopper left the payment page

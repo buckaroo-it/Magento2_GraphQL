@@ -514,6 +514,8 @@ After a successful payment, `payment_status` is `success`, `status_code` 190, `o
 
 `cart_id` is null when the cart cannot be given back: it was already placed again, or the customer already put items in another cart (use `customerCart` then). Use `cart_id` with the customer token for customer orders.
 
+Klarna and Klarna KP start with a reservation, and Buckaroo reports its outcome only by push. For these methods the status comes from the order: `success` (190) once the reservation is accepted, `failed` (490) when the order is cancelled, and `processing` (791) with `awaiting_confirmation` true while the shopper is still at Klarna or the push has not arrived yet. `buckarooRestoreCart` gives a Klarna order's cart back only once the order is cancelled: an open order may already be accepted at Klarna.
+
 For dynamic values, use variables instead:
 
 ```graphql

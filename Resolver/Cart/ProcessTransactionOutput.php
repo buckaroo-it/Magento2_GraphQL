@@ -37,6 +37,7 @@ use Buckaroo\Magento2\Model\Transaction\Status\ProcessResponse;
 use Buckaroo\Magento2Graphql\Model\PaymentTokenOrder;
 use Buckaroo\Magento2\Model\Service\Order as OrderService;
 use Buckaroo\Magento2Graphql\Model\CartRestorer;
+use Buckaroo\Magento2Graphql\Model\KlarnaReservation;
 use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
 use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 
@@ -100,6 +101,11 @@ class ProcessTransactionOutput implements ResolverInterface
     private ErrorMapper $errorMapper;
 
     /**
+     * @var KlarnaReservation
+     */
+    private KlarnaReservation $klarnaReservation;
+
+    /**
      * @param ProcessResponse $processResponse
      * @param TransactionStatusResponseInterfaceFactory $transactionResponseInterfaceFactory
      * @param Json $client
@@ -110,6 +116,7 @@ class ProcessTransactionOutput implements ResolverInterface
      * @param Encryptor $encryptor
      * @param CartRestorer $cartRestorer
      * @param ErrorMapper $errorMapper
+     * @param KlarnaReservation $klarnaReservation
      */
     public function __construct(
         ProcessResponse $processResponse,
@@ -121,7 +128,8 @@ class ProcessTransactionOutput implements ResolverInterface
         OrderService $orderService,
         Encryptor $encryptor,
         CartRestorer $cartRestorer,
-        ErrorMapper $errorMapper
+        ErrorMapper $errorMapper,
+        KlarnaReservation $klarnaReservation
     ) {
         $this->logger = $logger;
         $this->processResponse = $processResponse;
@@ -133,6 +141,7 @@ class ProcessTransactionOutput implements ResolverInterface
         $this->encryptor = $encryptor;
         $this->cartRestorer = $cartRestorer;
         $this->errorMapper = $errorMapper;
+        $this->klarnaReservation = $klarnaReservation;
     }
 
     /**
@@ -147,9 +156,9 @@ class ProcessTransactionOutput implements ResolverInterface
     ) {
         try {
             $order = $this->paymentTokenOrder->get($args['input']['payment_token'] ?? null, (int)$context->getUserId());
-            $transactionKey = $this->getTransactionKey($order);
-
-            $response = $this->doRequest($transactionKey, $order);
+            $response = $this->klarnaReservation->isReservation($order)
+                ? $this->reservationResponse($order)
+                : $this->doRequest($this->getTransactionKey($order), $order);
             $result = $this->processResponse->process($response, $order);
             if (!is_array($result)) {
                 return $result;
@@ -197,6 +206,19 @@ class ProcessTransactionOutput implements ResolverInterface
             ));
             return false;
         }
+    }
+
+    /**
+     * The status of a Klarna reservation, which Buckaroo only reports by push, as a status response
+     *
+     * @param Order $order
+     * @return TransactionStatusResponseInterface
+     */
+    private function reservationResponse(Order $order): TransactionStatusResponseInterface
+    {
+        return $this->transactionResponseInterfaceFactory->create([
+            'data' => ['Status' => ['Code' => ['Code' => $this->klarnaReservation->getStatusCode($order)]]],
+        ]);
     }
 
     /**
