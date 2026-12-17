@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Buckaroo\Magento2Graphql\Model;
 
+use Buckaroo\Magento2\Model\Transaction\Status\Response;
 use Magento\Sales\Model\Order;
 
 /**
@@ -35,9 +36,9 @@ class KlarnaReservation
 {
     private const METHODS = ['buckaroo_magento2_klarna', 'buckaroo_magento2_klarnakp'];
 
-    private const STATUS_ACCEPTED = 190;
-    private const STATUS_REFUSED = 490;
-    private const STATUS_OPEN = 791;
+    private const STATUS_ACCEPTED = Response::STATUSCODE_SUCCESS;
+    private const STATUS_REFUSED = Response::STATUSCODE_FAILED;
+    private const STATUS_OPEN = Response::STATUSCODE_PENDING_PROCESSING;
 
     /**
      * Whether the order was paid with a method that starts with a Klarna reservation
