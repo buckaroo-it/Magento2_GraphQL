@@ -521,7 +521,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "query Methods($cartId: String!) {\n  cart(cart_id: $cartId) {\n    available_payment_methods { code title buckaroo_additional { key value values { name code img } } }\n    prices { grand_total { value currency } }\n  }\n}\n",
+                "query": "query Methods($cartId: String!) {\n  cart(cart_id: $cartId) {\n    available_payment_methods { code title buckaroo_logo buckaroo_issuers { code name logo } buckaroo_additional { key value values { name code img } } }\n    prices { grand_total { value currency } }\n  }\n}\n",
                 "variables": "{\n  \"cartId\": \"{{cart_id}}\"\n}"
               }
             },
@@ -607,7 +607,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "query Cart($cartId: String!) { cart(cart_id: $cartId) { id email\n    items { uid product { sku name } quantity prices { row_total { value currency } } }\n    shipping_addresses {\n      firstname lastname street city postcode country { code }\n      selected_shipping_method { carrier_code method_code amount { value } }\n      available_shipping_methods { carrier_code method_code carrier_title method_title amount { value } }\n    }\n    billing_address { firstname lastname street city postcode country { code } }\n    selected_payment_method { code title }\n    prices {\n      grand_total { value currency }\n      buckaroo_fee { label amount_including_tax { value } }\n      buckaroo_already_paid { value }\n      buckaroo_remaining_amount { value }\n    } } }\n",
+                "query": "query Cart($cartId: String!) { cart(cart_id: $cartId) { id email\n    items { uid product { sku name } quantity prices { row_total { value currency } } }\n    shipping_addresses {\n      firstname lastname street city postcode country { code }\n      selected_shipping_method { carrier_code method_code amount { value } }\n      available_shipping_methods { carrier_code method_code carrier_title method_title amount { value } }\n    }\n    billing_address { firstname lastname street city postcode country { code } }\n    selected_payment_method { code title buckaroo_logo }\n    prices {\n      grand_total { value currency }\n      buckaroo_fee { label amount_including_tax { value } }\n      buckaroo_already_paid { value }\n      buckaroo_remaining_amount { value }\n    } } }\n",
                 "variables": "{\n  \"cartId\": \"{{cart_id}}\"\n}"
               }
             },
