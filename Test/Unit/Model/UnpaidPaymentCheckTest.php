@@ -150,8 +150,7 @@ class UnpaidPaymentCheckTest extends TestCase
         $adapter = $this->createMock(SdkAdapter::class);
         $adapter->expects($this->never())->method('getTransactionStatus');
 
-        $order = $this->order('DATAREQUEST1', 'buckaroo_magento2_klarnakp');
-        $order->method('getState')->willReturn($state);
+        $order = $this->order('DATAREQUEST1', 'buckaroo_magento2_klarnakp', $state);
 
         $this->assertSame($expected, $this->check($adapter)->getUnpaidStatus($order));
     }
@@ -168,7 +167,11 @@ class UnpaidPaymentCheckTest extends TestCase
         ];
     }
 
-    private function order(string $transactionKey, string $method = 'buckaroo_magento2_ideal'): Order
+    private function order(
+        string $transactionKey,
+        string $method = 'buckaroo_magento2_ideal',
+        string $state = Order::STATE_NEW
+    ): Order
     {
         $payment = $this->createMock(Payment::class);
         $payment->method('getMethod')->willReturn($method);
@@ -180,6 +183,7 @@ class UnpaidPaymentCheckTest extends TestCase
         $order->method('getPayment')->willReturn($payment);
         $order->method('getStoreId')->willReturn(3);
         $order->method('getIncrementId')->willReturn('300000900');
+        $order->method('getState')->willReturn($state);
 
         return $order;
     }
