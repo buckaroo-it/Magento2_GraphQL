@@ -135,7 +135,7 @@ query {
 For the logo and the issuers there are typed fields as well, with the same values as in `buckaroo_additional`:
 
 - `buckaroo_logo`: the logo URL of the method. Also on `selected_payment_method`.
-- `buckaroo_issuers`: what the shopper chooses from, with `code`, `name` and `logo`: the card brands for Credit card (`cards`) and Credit cards (`creditcards`), the giftcards for Giftcards (`availableGiftcards`). Send the chosen `code` as `card_type` or `giftcard_method`. Null for methods without such a list; iDEAL has none in plugin 2.x, the shopper chooses the bank on Buckaroo's page.
+- `buckaroo_issuers`: what the shopper chooses from, with `code`, `name` and `logo`: the card brands for Credit card (`cards`) and Credit cards (`creditcards`), the giftcards for Giftcards (`availableGiftcards`). Send the chosen `code` as `card_type` for Credit card, `customer_creditcardcompany` for Credit cards (Hosted Fields) or `giftcard_method` for Giftcards. Null for methods without such a list; iDEAL has none in plugin 2.x, the shopper chooses the bank on Buckaroo's page.
 
 Both are null for other payment providers' methods.
 

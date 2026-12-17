@@ -165,7 +165,7 @@ type SelectedPaymentMethod {
 }
 
 type BuckarooIssuer @doc(description: "An issuer of a Buckaroo payment method") {
-    code: String! @doc(description: "Value to send in the payment method input, e.g. card_type or giftcard_method")
+    code: String! @doc(description: "Value to send in the payment method input: card_type for Credit card, customer_creditcardcompany for Credit cards, giftcard_method for Giftcards")
     name: String! @doc(description: "Name to show the shopper")
     logo: String @doc(description: "Logo URL, or null")
 }
