@@ -45,7 +45,7 @@ Buckaroo confirms every payment to Magento with a push. Magento owns the order s
 | Magento | 2.4.7 up to 2.4.9 |
 | PHP | 8.1 up to 8.5 |
 | Composer | 2.x |
-| Buckaroo Magento 2 plugin | 2.8 or higher, installed and configured with your website key and secret key |
+| Buckaroo Magento 2 plugin | 2.8.1 or higher, installed and configured with your website key and secret key |
 | Buckaroo GraphQL module | 2.0.0 |
 
 Only the latest release of the GraphQL module is supported. Module 1.1.x, for plugin 1.x, is no longer supported. The module is open source under the MIT licence: [buckaroo-it/Magento2_GraphQL](https://github.com/buckaroo-it/Magento2_GraphQL).
@@ -71,7 +71,7 @@ php bin/magento setup:upgrade
 php bin/magento cache:flush
 ```
 
-From module 1.1.x and plugin 1.x, upgrade both with `composer require buckaroo/magento2:^2.8 buckaroo/magento2graphql:^2.0 -W`, then run `setup:upgrade` and `cache:flush`.
+From module 1.1.x and plugin 1.x, upgrade both with `composer require buckaroo/magento2:^2.8.1 buckaroo/magento2graphql:^2.0 -W`, then run `setup:upgrade` and `cache:flush`.
 
 ## Configuration
 
