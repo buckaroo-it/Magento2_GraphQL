@@ -21,79 +21,110 @@
 
 namespace Buckaroo\Magento2Graphql\Resolver\Cart;
 
-use Buckaroo\Magento2\Logging\Log;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Buckaroo\Magento2Graphql\Resolver\AbstractCartResolver;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
-use Buckaroo\Magento2Graphql\Helper\GraphqlDetector;
+use Buckaroo\Magento2Graphql\Model\ReturnUrl;
+use Magento\Quote\Api\CartRepositoryInterface;
 
 class SetReturnUrl extends AbstractCartResolver
 {
 
-    public const ADDITIONAL_RETURN_URL = 'buckaroo_return_url';
+    public const ADDITIONAL_RETURN_URL = ReturnUrl::PAYMENT_KEY;
     /**
      * @var GetCartForUser
      */
     protected $getCartForUser;
 
     /**
-     * @var Log
+     * @var ReturnUrl
      */
-    private $logger;
+    private ReturnUrl $returnUrl;
 
     /**
-     * @var GraphqlDetector
+     * @var CartRepositoryInterface
      */
-    private $graphqlDetector;
+    private CartRepositoryInterface $cartRepository;
 
+    /**
+     * @param GetCartForUser $getCartForUser
+     * @param ReturnUrl $returnUrl
+     * @param CartRepositoryInterface $cartRepository
+     * @param ErrorMapper $errorMapper
+     */
     public function __construct(
         GetCartForUser $getCartForUser,
-        Log $logger,
-        GraphqlDetector $graphqlDetector
+        ReturnUrl $returnUrl,
+        CartRepositoryInterface $cartRepository,
+        ErrorMapper $errorMapper
     ) {
-        parent::__construct($getCartForUser);
-        $this->logger = $logger;
-        $this->graphqlDetector = $graphqlDetector;
+        parent::__construct($getCartForUser, $errorMapper);
+        $this->returnUrl = $returnUrl;
+        $this->cartRepository = $cartRepository;
     }
 
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null)
+    /**
+     * Store the return URL on the cart payment (deprecated; send buckaroo_return_url with placeOrder)
+     *
+     * @param Field $field
+     * @param mixed $context
+     * @param ResolveInfo $info
+     * @param array|null $value
+     * @param array|null $args
+     * @return array
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
-        // Mark this as a GraphQL context for push URL detection
-        $this->graphqlDetector->markAsGraphqlContext();
-
         parent::resolve($field, $context, $info, $value, $args);
 
         if (empty($args['input']['return_url'])) {
-            throw new GraphQlInputException(
+            throw $this->errorMapper->create(
+                ErrorCode::VALIDATION,
                 __('Required parameter "return_url" is missing')
             );
         }
 
         $returnUrl = $args['input']['return_url'];
         $cartId = $args['input']['cart_id'];
-        if (
-            filter_var($returnUrl, FILTER_VALIDATE_URL) === false ||
-            !in_array(parse_url($returnUrl, PHP_URL_SCHEME), ['http', 'https'])
-        ) {
-            throw new GraphQlInputException(
-                __('A valid "return_url" is required ')
-            );
-        }
+        $storeId = (int)$context->getExtensionAttributes()->getStore()->getId();
+        $this->returnUrl->assertAllowed($returnUrl, $storeId);
 
         try {
             $quote = $this->getQuote($cartId, $context);
-            $quote->getPayment()->setAdditionalInformation(self::ADDITIONAL_RETURN_URL, "{$returnUrl}/{$cartId}");
-        } catch (\Throwable $th) {
-            $this->logger->addDebug((string)$th);
-            throw new GraphQlInputException(
-                __('Unknown buckaroo error occurred')
+            $quote->getPayment()->setAdditionalInformation(
+                self::ADDITIONAL_RETURN_URL,
+                $this->withCartId($returnUrl, $cartId)
             );
+            $this->cartRepository->save($quote);
+        } catch (\Throwable $th) {
+            throw $this->errorMapper->fromThrowable($th, __METHOD__);
         }
 
         return [
             "success" => true
         ];
+    }
+
+    /**
+     * Append the masked cart id as 1.x did, but only to a plain path URL
+     *
+     * A URL with a query, a fragment or placeholders is stored as given, so the cart id does not end up
+     * inside a query value such as the payment token.
+     *
+     * @param string $returnUrl
+     * @param string $cartId
+     * @return string
+     */
+    private function withCartId(string $returnUrl, string $cartId): string
+    {
+        if (strpbrk($returnUrl, '?#{') !== false) {
+            return $returnUrl;
+        }
+
+        return rtrim($returnUrl, '/') . '/' . rawurlencode($cartId);
     }
 }

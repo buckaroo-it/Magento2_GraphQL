@@ -28,15 +28,24 @@ use Buckaroo\Magento2\Model\ConfigProvider\Account;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use Buckaroo\Magento2\Api\TransactionResponseInterfaceFactory;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
+use Buckaroo\Magento2\Api\Data\TransactionStatusResponseInterface;
+use Buckaroo\Magento2\Api\Data\TransactionStatusResponseInterfaceFactory;
+use Buckaroo\Magento2\Helper\Data as BuckarooData;
+use Buckaroo\Magento2\Observer\AddInTestModeMessage;
+use Magento\Sales\Model\Order;
 use Buckaroo\Magento2\Model\Transaction\Status\ProcessResponse;
-use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
-use Magento\Framework\GraphQl\Exception\GraphQlAuthorizationException;
-use Magento\Sales\Model\ResourceModel\Order\Payment\Transaction\Collection as TransactionCollection;
+use Buckaroo\Magento2Graphql\Model\PaymentTokenOrder;
+use Buckaroo\Magento2\Model\Service\Order as OrderService;
+use Buckaroo\Magento2Graphql\Model\CartRestorer;
+use Buckaroo\Magento2Graphql\Model\KlarnaReservation;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 
 /**
  * Order output class
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ * @SuppressWarnings(PHPMD.ExcessiveParameterList)
  */
 class ProcessTransactionOutput implements ResolverInterface
 {
@@ -45,7 +54,6 @@ class ProcessTransactionOutput implements ResolverInterface
      * @var Log
      */
     private $logger;
-
 
     /**
      * @var \Buckaroo\Magento2\Model\Transaction\Status\ProcessResponse
@@ -58,7 +66,7 @@ class ProcessTransactionOutput implements ResolverInterface
     protected $client;
 
     /**
-     * @var \Buckaroo\Magento2\Api\TransactionResponseInterfaceFactory
+     * @var TransactionStatusResponseInterfaceFactory
      */
     protected $transactionResponseInterfaceFactory;
 
@@ -68,132 +76,220 @@ class ProcessTransactionOutput implements ResolverInterface
     protected $accountConfig;
 
     /**
-     * @var \Magento\Sales\Model\ResourceModel\Order\Payment\Transaction\Collection
+     * @var PaymentTokenOrder
      */
-    protected $transactionCollection;
+    private PaymentTokenOrder $paymentTokenOrder;
+
+    /**
+     * @var OrderService
+     */
+    private OrderService $orderService;
 
     /**
      * @var \Magento\Framework\Encryption\Encryptor
      */
     protected $encryptor;
 
+    /**
+     * @var CartRestorer
+     */
+    private CartRestorer $cartRestorer;
+
+    /**
+     * @var ErrorMapper
+     */
+    private ErrorMapper $errorMapper;
+
+    /**
+     * @var KlarnaReservation
+     */
+    private KlarnaReservation $klarnaReservation;
+
+    /**
+     * @param ProcessResponse $processResponse
+     * @param TransactionStatusResponseInterfaceFactory $transactionResponseInterfaceFactory
+     * @param Json $client
+     * @param Log $logger
+     * @param Account $accountConfig
+     * @param PaymentTokenOrder $paymentTokenOrder
+     * @param OrderService $orderService
+     * @param Encryptor $encryptor
+     * @param CartRestorer $cartRestorer
+     * @param ErrorMapper $errorMapper
+     * @param KlarnaReservation $klarnaReservation
+     */
     public function __construct(
         ProcessResponse $processResponse,
-        TransactionResponseInterfaceFactory $transactionResponseInterfaceFactory,
+        TransactionStatusResponseInterfaceFactory $transactionResponseInterfaceFactory,
         Json $client,
         Log $logger,
         Account $accountConfig,
-        TransactionCollection $transactionCollection,
-        Encryptor $encryptor
+        PaymentTokenOrder $paymentTokenOrder,
+        OrderService $orderService,
+        Encryptor $encryptor,
+        CartRestorer $cartRestorer,
+        ErrorMapper $errorMapper,
+        KlarnaReservation $klarnaReservation
     ) {
         $this->logger = $logger;
         $this->processResponse = $processResponse;
         $this->client = $client;
         $this->transactionResponseInterfaceFactory = $transactionResponseInterfaceFactory;
         $this->accountConfig = $accountConfig;
-        $this->transactionCollection = $transactionCollection;
+        $this->paymentTokenOrder = $paymentTokenOrder;
+        $this->orderService = $orderService;
         $this->encryptor = $encryptor;
+        $this->cartRestorer = $cartRestorer;
+        $this->errorMapper = $errorMapper;
+        $this->klarnaReservation = $klarnaReservation;
     }
+
+    /**
+     * @inheritdoc
+     */
     public function resolve(
         Field $field,
         $context,
         ResolveInfo $info,
-        array $value = null,
-        array $args = null
+        ?array $value = null,
+        ?array $args = null
     ) {
         try {
-
-            $order = $this->getOrder(
-                $args['input']['transaction_id']
-            );
-
-            if ($order === null) {
-                throw new GraphQlInputException(
-                    __("Cannot find order based on transaction_id `{$args['input']['transaction_id']}`")
-                );
+            $order = $this->paymentTokenOrder->get($args['input']['payment_token'] ?? null, (int)$context->getUserId());
+            $response = $this->klarnaReservation->isReservation($order)
+                ? $this->reservationResponse($order)
+                : $this->doRequest($this->getTransactionKey($order), $order);
+            $result = $this->processResponse->process($response, $order);
+            if (!is_array($result)) {
+                return $result;
             }
 
-            if ($context->getUserId() !== (int)$order->getCustomerId()) {
-                throw new GraphQlAuthorizationException(
-                    __('The current user cannot perform operations on this order')
-                );
-            }
+            $status = $result['payment_status'] ?? null;
+            // An order the plugin keeps open (paid meanwhile, outcome not confirmed) is not sent back to the cart
+            $cancelled = $status === 'failed' && $this->cancelOrder($order, (int)$response->getStatusCode());
+            $cartId = $cancelled ? $this->cartRestorer->restore($order) : null;
 
-            return $this->processResponse->process(
-                $this->doRequest(
-                    $args['input']['transaction_id'],
-                ),
-                $order
-            );
-        } catch (GraphQlAuthorizationException $e) {
-            $this->logger->addDebug((string)$e);
-            throw $e;
-        } catch (GraphQlInputException $e) {
-            $this->logger->addDebug((string)$e);
-            throw $e;
+            return $result + [
+                'order_number'             => $status === 'success' ? (string)$order->getIncrementId() : null,
+                'cart_id'                  => $cartId,
+                'redirect_to_success_page' => $status === 'success',
+                'redirect_to_cart'         => $cancelled,
+                'awaiting_confirmation'    => $status === 'processing' || ($status === 'failed' && !$cancelled),
+            ];
         } catch (\Throwable $th) {
-            $this->logger->addDebug((string)$th);
-            throw new GraphQlInputException(
-                __('Unknown buckaroo error occurred')
-            );
-        }
-    }
-
-
-    /**
-     * Get order by transaction id
-     *
-     * @param string $transaction_id
-     *
-     * @return \Magento\Sales\Model\Order
-     */
-    protected function getOrder(string $transaction_id)
-    {
-        /** @var \Magento\Sales\Model\Order\Payment\Transaction */
-        $transaction = $this->transactionCollection
-            ->addFieldToFilter(
-                'txn_id',
-                ['eq' => $transaction_id]
-            )
-            ->getFirstItem();
-
-        if ($transaction->getTxnId() !== null) {
-            return $transaction->getOrder();
+            throw $this->errorMapper->fromThrowable($th, __METHOD__);
         }
     }
 
     /**
-     * Do buckaroo status request for transaction
+     * Cancel the order through the plugin's cancel path, as a failed return in the Luma checkout does
+     *
+     * ProcessResponse only cancels the order object in memory. The plugin's Order service cancels and
+     * saves it under the order lock the push uses, and leaves it alone when it is invoiced, paid or
+     * waiting for Buckaroo's confirmation of an unknown outcome.
+     *
+     * @param Order $order
+     * @param int $statusCode
+     * @return bool false when the order must stay open, so its cart is not given back
+     */
+    private function cancelOrder(Order $order, int $statusCode): bool
+    {
+        try {
+            return $this->orderService->cancel($order, $statusCode);
+        } catch (\Throwable $th) {
+            // The status itself is still reported; the push or the cancel cron can cancel the order later
+            $this->logger->addError(sprintf(
+                '%s|order %s|cancel failed: %s',
+                __METHOD__,
+                $order->getIncrementId(),
+                $th->getMessage()
+            ));
+            return false;
+        }
+    }
+
+    /**
+     * The status of a Klarna reservation, which Buckaroo only reports by push, as a status response
+     *
+     * @param Order $order
+     * @return TransactionStatusResponseInterface
+     */
+    private function reservationResponse(Order $order): TransactionStatusResponseInterface
+    {
+        return $this->transactionResponseInterfaceFactory->create([
+            'data' => ['Status' => ['Code' => ['Code' => $this->klarnaReservation->getStatusCode($order)]]],
+        ]);
+    }
+
+    /**
+     * Buckaroo transaction key of the order's payment
+     *
+     * @param Order $order
+     * @return string
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    private function getTransactionKey(Order $order): string
+    {
+        $payment = $order->getPayment();
+        $key = $payment ? (string)($payment->getAdditionalInformation('buckaroo_original_transaction_key')
+            ?: $payment->getLastTransId()) : '';
+
+        if ($key === '') {
+            throw $this->errorMapper->create(ErrorCode::NOT_FOUND, __('No Buckaroo transaction found for this order'));
+        }
+
+        return $key;
+    }
+
+    /**
+     * Do a Buckaroo status request for the transaction, with the keys and mode of the order's store
      *
      * @param string $transaction_id
+     * @param Order  $order
      *
-     * @return \Buckaroo\Magento2\Api\TransactionResponseInterface
+     * @return TransactionStatusResponseInterface
+     * @throws \Magento\Framework\Exception\LocalizedException
      */
-    protected function doRequest(string $transaction_id)
+    protected function doRequest(string $transaction_id, Order $order): TransactionStatusResponseInterface
     {
-        $active = $this->accountConfig->getActive();
-        $mode = ($active == \Buckaroo\Magento2\Helper\Data::MODE_LIVE) ?
-            \Buckaroo\Magento2\Helper\Data::MODE_LIVE : \Buckaroo\Magento2\Helper\Data::MODE_TEST;
-
-        $this->client->setSecretKey(
-            $this->encryptor->decrypt(
-                $this->accountConfig->getSecretKey()
-            )
-        );
-        $this->client->setWebsiteKey(
-            $this->encryptor->decrypt(
-                $this->accountConfig->getMerchantKey()
-            )
-        );
-
-        $data = $this->client->doStatusRequest($transaction_id, $mode);
-        if ($data === null) {
-            throw new GraphQlNoSuchEntityException(
-                __('Unable to get order details')
-            );
+        $store = $order->getStore();
+        $secretKey = $this->encryptor->decrypt((string)$this->accountConfig->getSecretKey($store));
+        $websiteKey = $this->encryptor->decrypt((string)$this->accountConfig->getMerchantKey($store));
+        if ($secretKey === '' || $websiteKey === '') {
+            throw $this->errorMapper->configurationError();
         }
+
+        $this->client->setSecretKey($secretKey);
+        $this->client->setWebsiteKey($websiteKey);
+
+        $data = $this->client->doStatusRequest($transaction_id, $this->getMode($order));
+        if (!is_array($data) || empty($data)) {
+            throw $this->errorMapper->create(ErrorCode::UNKNOWN, __('Unable to get order details'));
+        }
+
         return $this->transactionResponseInterfaceFactory->create(
             ["data" => $data]
         );
+    }
+
+    /**
+     * The mode the order was paid in; the account mode of its store when the payment did not record it
+     *
+     * @param Order $order
+     *
+     * @return int
+     */
+    private function getMode(Order $order): int
+    {
+        $payment = $order->getPayment();
+        $wasTest = $payment ? $payment->getAdditionalInformation(AddInTestModeMessage::PAYMENT_IN_TEST_MODE) : null;
+
+        if ($wasTest !== null) {
+            return $wasTest ? BuckarooData::MODE_TEST : BuckarooData::MODE_LIVE;
+        }
+
+        return (int)$this->accountConfig->getActive($order->getStore()) === BuckarooData::MODE_LIVE
+            ? BuckarooData::MODE_LIVE
+            : BuckarooData::MODE_TEST;
     }
 }

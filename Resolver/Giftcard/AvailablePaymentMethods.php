@@ -21,7 +21,6 @@
 
 namespace Buckaroo\Magento2Graphql\Resolver\Giftcard;
 
-
 use Magento\Checkout\Api\PaymentInformationManagementInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\GraphQl\Config\Element\Field;
@@ -29,6 +28,11 @@ use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\Quote\Api\Data\CartInterface;
 
+/**
+ * The payment methods that can pay the rest of a cart after a giftcard or voucher
+ *
+ * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+ */
 class AvailablePaymentMethods implements ResolverInterface
 {
     /**
@@ -47,20 +51,21 @@ class AvailablePaymentMethods implements ResolverInterface
     /**
      * @inheritdoc
      */
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null)
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         if (!isset($value['quote'])) {
             throw new LocalizedException(__('"quote" value should be specified'));
         }
 
         $cart = $value['quote'];
-        return $this->getPaymentMethodsData($cart, $value['already_paid']);
+        return $this->getPaymentMethodsData($cart, (float)($value['already_paid'] ?? 0));
     }
 
     /**
-     * Collect and return information about available payment methods,
-     * return only methods that can do a pay reminder 
+     * The available payment methods; after a partial payment only the Buckaroo methods that can pay the rest
+     *
      * @param CartInterface $cart
+     * @param float $alreadyPaid
      * @return array
      */
     private function getPaymentMethodsData(CartInterface $cart, float $alreadyPaid): array
@@ -88,14 +93,9 @@ class AvailablePaymentMethods implements ResolverInterface
 
         $paymentMethodsData = [];
         foreach ($paymentMethods as $paymentMethod) {
-
             $paymentMethodCode = $paymentMethod->getCode();
-            if (
-                !$isGroupTransaction || (
-                    $isGroupTransaction &&
-                    $this->isMethodBuckaroo($paymentMethodCode) &&
-                    !in_array($paymentMethodCode,  $notAvailable)
-                )
+            if (!$isGroupTransaction
+                || ($this->isMethodBuckaroo($paymentMethodCode) && !in_array($paymentMethodCode, $notAvailable, true))
             ) {
                 $paymentMethodsData[] = [
                     'title' => $paymentMethod->getTitle(),
@@ -106,7 +106,13 @@ class AvailablePaymentMethods implements ResolverInterface
         return $paymentMethodsData;
     }
 
-    public function isMethodBuckaroo(string $paymentMethodCode)
+    /**
+     * Whether the payment method is a Buckaroo method
+     *
+     * @param string $paymentMethodCode
+     * @return bool
+     */
+    public function isMethodBuckaroo(string $paymentMethodCode): bool
     {
         return strpos($paymentMethodCode, 'buckaroo_magento2_') !== false;
     }

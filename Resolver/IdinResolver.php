@@ -21,16 +21,15 @@
 
 namespace Buckaroo\Magento2Graphql\Resolver;
 
-use Buckaroo\Magento2\Logging\Log;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
 use Buckaroo\Magento2\Model\ConfigProvider\Idin;
 
-use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Buckaroo\Magento2Graphql\Resolver\AbstractCartResolver;
+use Magento\Customer\Api\Data\CustomerInterface;
 use Magento\Customer\Model\ResourceModel\CustomerRepository;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 
 class IdinResolver extends AbstractCartResolver
 {
@@ -50,23 +49,26 @@ class IdinResolver extends AbstractCartResolver
     protected $customerRepository;
 
     /**
-     * @var Log
+     * @param GetCartForUser $getCartForUser
+     * @param Idin $idinConfig
+     * @param CustomerRepository $customerRepository
+     * @param ErrorMapper $errorMapper
      */
-    private $logger;
-
     public function __construct(
         GetCartForUser $getCartForUser,
         Idin $idinConfig,
         CustomerRepository $customerRepository,
-        Log $logger
+        ErrorMapper $errorMapper
     ) {
-        parent::__construct($getCartForUser);
+        parent::__construct($getCartForUser, $errorMapper);
         $this->idinConfig = $idinConfig;
         $this->customerRepository = $customerRepository;
-        $this->logger = $logger;
     }
 
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null)
+    /**
+     * @inheritdoc
+     */
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         parent::resolve($field, $context, $info, $value, $args);
 
@@ -75,13 +77,8 @@ class IdinResolver extends AbstractCartResolver
                 $this->getQuote($args['cart_id'], $context),
                 $this->getCustomer($context->getUserId())
             );
-        } catch (LocalizedException $e) {
-            throw $e;
         } catch (\Throwable $th) {
-            $this->logger->addDebug($th);
-            throw new GraphQlInputException(
-                __('Unknown buckaroo error occurred')
-            );
+            throw $this->errorMapper->fromThrowable($th, __METHOD__);
         }
         return [
             'issuers' => $this->idinConfig->getIssuers(),
@@ -89,18 +86,18 @@ class IdinResolver extends AbstractCartResolver
             'verified' => $idin['verified']
         ];
     }
+
     /**
-     * Get customer by id
+     * The logged-in customer, or null for a guest
      *
      * @param mixed $customerId
-     *
      * @return CustomerInterface|null
      */
-    public function getCustomer($customerId)
+    public function getCustomer($customerId): ?CustomerInterface
     {
         if (empty($customerId)) {
-            return;
+            return null;
         }
-        return $this->customerRepository->getById($customerId);
+        return $this->customerRepository->getById((int)$customerId);
     }
 }

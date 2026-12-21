@@ -21,9 +21,14 @@
 namespace Buckaroo\Magento2Graphql\Helper;
 
 use Magento\Framework\App\RequestInterface;
-use Magento\Framework\Registry;
-use Buckaroo\Magento2Graphql\Resolver\Cart\SetReturnUrl;
+use Buckaroo\Magento2Graphql\Model\ReturnUrl;
 
+/**
+ * Tells whether a payment belongs to a GraphQL request or a GraphQL order
+ *
+ * Detection only reads the current request and the order itself, never shared state, so it stays
+ * right when the GraphQL Application Server handles many requests in one process.
+ */
 class GraphqlDetector
 {
     /**
@@ -32,26 +37,17 @@ class GraphqlDetector
     protected $request;
 
     /**
-     * @var Registry
-     */
-    protected $registry;
-
-    /**
      * @param RequestInterface $request
-     * @param Registry $registry
      */
-    public function __construct(
-        RequestInterface $request,
-        Registry $registry
-    ) {
+    public function __construct(RequestInterface $request)
+    {
         $this->request = $request;
-        $this->registry = $registry;
     }
 
     /**
      * Check if the current request is a GraphQL request
      *
-     * @param mixed $transactionBuilder
+     * @param mixed $transactionBuilder Order (plugin 2.x) or transaction builder (1.x)
      * @return bool
      */
     public function isGraphqlRequest($transactionBuilder = null)
@@ -63,11 +59,6 @@ class GraphqlDetector
 
         // Method 2: Check for GraphQL-specific markers in payment data
         if ($this->hasGraphqlPaymentMarkers($transactionBuilder)) {
-            return true;
-        }
-
-        // Method 3: Check registry for GraphQL context
-        if ($this->hasGraphqlRegistryMarkers()) {
             return true;
         }
 
@@ -106,14 +97,15 @@ class GraphqlDetector
         }
 
         try {
-            // Check if transaction builder has order with GraphQL return URL
-            if (method_exists($transactionBuilder, 'getOrder')) {
-                $order = $transactionBuilder->getOrder();
-                if ($order && $order->getPayment()) {
+            // Plugin 2.x passes the order itself; 1.x passed a transaction builder holding it
+            $order = $transactionBuilder instanceof \Magento\Sales\Model\Order
+                ? $transactionBuilder
+                : (method_exists($transactionBuilder, 'getOrder') ? $transactionBuilder->getOrder() : null);
+            if ($order) {
+                if ($order->getPayment()) {
                     $additionalInfo = $order->getPayment()->getAdditionalInformation();
 
-                    // Check for the GraphQL return URL marker set by SetReturnUrl resolver
-                    if (isset($additionalInfo[SetReturnUrl::ADDITIONAL_RETURN_URL])) {
+                    if ($this->isMarkedAsGraphqlOrder((array)$additionalInfo)) {
                         return true;
                     }
                 }
@@ -127,37 +119,19 @@ class GraphqlDetector
     }
 
     /**
-     * Check registry for GraphQL context markers
+     * Whether the payment carries a GraphQL marker
      *
+     * Marked by placeOrder (2.0.0), by a headless return URL, by the return URL key of module 1.x on
+     * older orders, or by the payment origin set by the GraphQL data provider.
+     *
+     * @param array $additionalInfo
      * @return bool
      */
-    protected function hasGraphqlRegistryMarkers()
+    private function isMarkedAsGraphqlOrder(array $additionalInfo): bool
     {
-        // Check if GraphQL context is set in registry
-        return $this->registry->registry('buckaroo_graphql_context') === true;
-    }
-
-    /**
-     * Mark current context as GraphQL in registry
-     *
-     * @return void
-     */
-    public function markAsGraphqlContext()
-    {
-        if (!$this->registry->registry('buckaroo_graphql_context')) {
-            $this->registry->register('buckaroo_graphql_context', true);
-        }
-    }
-
-    /**
-     * Clear GraphQL context marker from registry
-     *
-     * @return void
-     */
-    public function clearGraphqlContext()
-    {
-        if ($this->registry->registry('buckaroo_graphql_context')) {
-            $this->registry->unregister('buckaroo_graphql_context');
-        }
+        return !empty($additionalInfo[ReturnUrl::GRAPHQL_ORDER_KEY])
+            || isset($additionalInfo[ReturnUrl::PAYMENT_KEY])
+            || isset($additionalInfo[ReturnUrl::LEGACY_PAYMENT_KEY])
+            || ($additionalInfo['buckaroo_payment_from'] ?? null) === 'graphQl';
     }
 }

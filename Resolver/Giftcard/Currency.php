@@ -24,15 +24,19 @@ namespace Buckaroo\Magento2Graphql\Resolver\Giftcard;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use Buckaroo\Magento2Graphql\Resolver\Giftcard\Base;
 
+/**
+ * The currency of a giftcard group transaction
+ *
+ * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+ */
 class Currency extends Base implements ResolverInterface
 {
-
-
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null)
+    /**
+     * @inheritdoc
+     */
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
-        return $this->getField('currency', $value);
+        return $this->getField('currency', $value ?? []);
     }
-   
 }

@@ -21,93 +21,155 @@
 
 namespace Buckaroo\Magento2Graphql\Resolver;
 
-use Buckaroo\Magento2\Exception;
-use Buckaroo\Magento2\Gateway\Http\TransactionBuilder\IdinBuilderInterface;
-use Buckaroo\Magento2\Logging\Log;
-use Buckaroo\Magento2\Gateway\GatewayInterface;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorCode;
+use Buckaroo\Magento2Graphql\Model\Error\ErrorMapper;
+use Buckaroo\Magento2Graphql\Model\Idin\CartRequestBuilder;
+use Buckaroo\Transaction\Response\TransactionResponse;
 use Magento\Framework\GraphQl\Config\Element\Field;
+use Magento\Framework\GraphQl\Query\Resolver\ContextInterface;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use Buckaroo\Magento2\Gateway\Http\TransactionBuilderFactory;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
+use Magento\Payment\Gateway\Http\ClientInterface;
+use Magento\Payment\Gateway\Http\TransferFactoryInterface;
+use Magento\Payment\Gateway\Request\BuilderInterface;
+use Magento\Quote\Model\Quote;
+use Magento\QuoteGraphQl\Model\Cart\GetCartForUser;
 
+/**
+ * Starts an iDIN age verification and returns the redirect url of the issuer.
+ *
+ * With cart_id and return_url the verification belongs to that cart (and its customer): Buckaroo
+ * returns the shopper to this module's buckaroo_graphql/idin/process, which stores the result for the
+ * cart and sends the shopper on to return_url. No Magento session is needed, so this works for
+ * front ends that authenticate with a bearer token and for guest carts.
+ *
+ * Without cart_id the plugin's session flow is used (request builder IdinVerifyRequest, wired in
+ * etc/di.xml): the result is kept in the Magento session, so the front end has to share the Magento
+ * session cookie.
+ */
 class IdinOutputResolver implements ResolverInterface
 {
     /**
-     * @var IdinBuilderInterface
+     * @var BuilderInterface
      */
-    protected $transactionBuilder;
+    private BuilderInterface $requestDataBuilder;
 
     /**
-     * @var GatewayInterface
+     * @var TransferFactoryInterface
      */
-    protected $gateway;
+    private TransferFactoryInterface $transferFactory;
 
     /**
-     * @var Log
+     * @var ClientInterface
      */
-    private $logger;
+    private ClientInterface $client;
 
     /**
-     *
-     * @param TransactionBuilderFactory $transactionBuilderFactory
-     * @param GatewayInterface $gateway
-     * @param Log $logger
-     * @throws Exception
+     * @var ErrorMapper
+     */
+    private ErrorMapper $errorMapper;
+
+    /**
+     * @var GetCartForUser
+     */
+    private GetCartForUser $getCartForUser;
+
+    /**
+     * @var CartRequestBuilder
+     */
+    private CartRequestBuilder $cartRequestBuilder;
+
+    /**
+     * @param BuilderInterface $requestDataBuilder
+     * @param TransferFactoryInterface $transferFactory
+     * @param ClientInterface $client
+     * @param ErrorMapper $errorMapper
+     * @param GetCartForUser $getCartForUser
+     * @param CartRequestBuilder $cartRequestBuilder
      */
     public function __construct(
-        TransactionBuilderFactory $transactionBuilderFactory,
-        GatewayInterface $gateway,
-        Log $logger
+        BuilderInterface $requestDataBuilder,
+        TransferFactoryInterface $transferFactory,
+        ClientInterface $client,
+        ErrorMapper $errorMapper,
+        GetCartForUser $getCartForUser,
+        CartRequestBuilder $cartRequestBuilder
     ) {
-        $this->transactionBuilder = $transactionBuilderFactory->get('idin');
-        $this->gateway            = $gateway;
-        $this->logger             = $logger;
+        $this->requestDataBuilder = $requestDataBuilder;
+        $this->transferFactory = $transferFactory;
+        $this->client = $client;
+        $this->errorMapper = $errorMapper;
+        $this->getCartForUser = $getCartForUser;
+        $this->cartRequestBuilder = $cartRequestBuilder;
     }
 
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null)
+    /**
+     * @inheritdoc
+     */
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
-        if (!(isset($args['input']) && isset($args['input']['issuer']))) {
-            throw new GraphQlInputException(
-                __('A idin issuer is required')
-            );
+        $input = $args['input'] ?? [];
+        if (empty($input['issuer']) || !is_string($input['issuer'])) {
+            throw $this->errorMapper->create(ErrorCode::VALIDATION, __('Parameter `%1` is required', 'issuer'));
         }
+
+        $request = empty($input['cart_id']) ? null : $this->buildCartRequest($input, $context);
+
         try {
-            $response = $this->sendIdinRequest($args['input']['issuer']);
+            $response = $this->send($request ?? $this->requestDataBuilder->build(['issuer' => $input['issuer']]));
         } catch (\Throwable $th) {
-            $this->logger->addDebug((string)$th);
-            throw new GraphQlInputException(
-                __('Unknown buckaroo error occurred')
+            throw $this->errorMapper->fromThrowable($th, __METHOD__);
+        }
+
+        $requiredAction = $response !== null ? $response->get('RequiredAction') : null;
+        if (!empty($requiredAction['RedirectURL'])) {
+            return ['redirect' => (string)$requiredAction['RedirectURL']];
+        }
+
+        throw $this->errorMapper->create(ErrorCode::UNKNOWN, __('Unfortunately iDIN not verified!'));
+    }
+
+    /**
+     * Build an iDIN request whose result is stored for the cart
+     *
+     * @param array $input
+     * @param ContextInterface $context
+     *
+     * @return array
+     */
+    private function buildCartRequest(array $input, ContextInterface $context): array
+    {
+        if (empty($input['return_url'])) {
+            throw $this->errorMapper->create(
+                ErrorCode::VALIDATION,
+                __('Parameter `%1` is required', 'return_url')
             );
         }
 
-        if (isset($response->RequiredAction) && isset($response->RequiredAction->RedirectURL)) {
-            return ['redirect' => $response->RequiredAction->RedirectURL];
-        } else {
-            throw new GraphQlInputException(
-                __('Unfortunately iDIN not verified!')
-            );
+        // Owner and store of the cart: a guest cart for guests, the customer's own cart for customers
+        $storeId = (int)$context->getExtensionAttributes()->getStore()->getId();
+        try {
+            /** @var Quote $quote */
+            $quote = $this->getCartForUser->execute((string)$input['cart_id'], $context->getUserId(), $storeId);
+
+            return $this->cartRequestBuilder->build($quote, $input['issuer'], $input['return_url'], $storeId);
+        } catch (\Throwable $throwable) {
+            throw $this->errorMapper->fromThrowable($throwable, __METHOD__);
         }
     }
 
     /**
-     * Send iDIN request
+     * Send the iDIN verify request
      *
-     * @param string $issuer
+     * @param array $request
      *
-     * @return mixed $response
-     * @throws \Exception
+     * @return TransactionResponse|null
      */
-    protected function sendIdinRequest($issuer)
+    private function send(array $request): ?TransactionResponse
     {
-        $transaction = $this->transactionBuilder
-            ->setIssuer($issuer)
-            ->build();
+        $result = $this->client->placeRequest($this->transferFactory->create($request));
+        $response = $result['object'] ?? null;
 
-        return $this->gateway
-            ->setMode(
-                $this->transactionBuilder->getMode()
-            )
-            ->authorize($transaction)[0];
+        return $response instanceof TransactionResponse ? $response : null;
     }
 }

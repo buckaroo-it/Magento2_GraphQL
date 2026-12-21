@@ -1,0 +1,173 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - develop
+      - master
+  # Nightly against the latest plugin develop: a class the plugin removes or renames fails here,
+  # not only on the next pull request of this module.
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      plugin_ref:
+        description: 'Branch of buckaroo-it/Magento2 to build against'
+        default: 'develop'
+
+concurrency:
+  # Per event, so a nightly or manual run does not cancel a push run on the same branch, or the other way round
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Magento ${{ matrix.magento }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Lowest and highest supported Magento, and every supported PHP version
+          - { magento: '2.4.7', php: '8.1' }
+          - { magento: '2.4.7-p10', php: '8.3' }
+          - { magento: '2.4.8-p5', php: '8.2' }
+          - { magento: '2.4.8-p5', php: '8.4' }
+          - { magento: '2.4.9', php: '8.5', static: true }
+    env:
+      SHOP_DIR: ${{ github.workspace }}/../magento
+      PLUGIN_REF: ${{ github.event.inputs.plugin_ref || 'develop' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, ctype, curl, dom, gd, hash, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xsl, zip
+          tools: composer:v2
+          coverage: none
+          ini-values: memory_limit=-1
+
+      - name: Validate composer.json
+        run: composer validate --no-check-publish --no-check-lock
+
+      - name: Cache Composer packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ matrix.magento }}-${{ matrix.php }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ matrix.magento }}-${{ matrix.php }}-
+
+      - name: Build Magento with the plugin and this module, setup:di:compile
+        run: bash .github/ci/build-magento.sh "${{ matrix.magento }}" . "$SHOP_DIR"
+
+      - name: Unit tests
+        working-directory: ${{ env.SHOP_DIR }}
+        run: vendor/bin/phpunit -c vendor/buckaroo/magento2graphql/phpunit.xml.dist --testsuite buckaroo_graphql_unit
+
+      - name: PHPCS (rules of the Magento 2 plugin)
+        if: matrix.static
+        run: ${{ env.SHOP_DIR }}/vendor/bin/phpcs --standard=phpcs.xml --colors -p .
+
+      - name: PHPMD (Magento rule set)
+        if: matrix.static
+        working-directory: ${{ env.SHOP_DIR }}
+        run: |
+          W="$GITHUB_WORKSPACE"
+          vendor/bin/phpmd "$W/Controller,$W/Helper,$W/Model,$W/Observer,$W/Plugin,$W/Resolver,$W/Test" text \
+            dev/tests/static/testsuite/Magento/Test/Php/_files/phpmd/ruleset.xml
+
+      - name: PHPStan (rules of the Magento 2 plugin, existing errors in phpstan-baseline.neon)
+        if: matrix.static
+        working-directory: ${{ env.SHOP_DIR }}
+        run: vendor/bin/phpstan analyse -c "$GITHUB_WORKSPACE/phpstan.neon" --no-progress "$GITHUB_WORKSPACE"
+
+  integration:
+    name: Integration tests, Magento ${{ matrix.magento }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Lowest and highest supported Magento and PHP
+          - { magento: '2.4.7', php: '8.1' }
+          - { magento: '2.4.9', php: '8.5' }
+    services:
+      mysql:
+        # 8.0 is accepted by every supported Magento version
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: magento_integration_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -proot" --health-interval=10s --health-timeout=5s --health-retries=10
+      opensearch:
+        image: opensearchproject/opensearch:2.19.2
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: 'true'
+          DISABLE_INSTALL_DEMO_CONFIG: 'true'
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd="curl -fs http://localhost:9200/_cluster/health" --health-interval=10s --health-timeout=5s --health-retries=20
+    env:
+      SHOP_DIR: ${{ github.workspace }}/../magento
+      PLUGIN_REF: ${{ github.event.inputs.plugin_ref || 'develop' }}
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: magento_integration_tests
+      SEARCH_HOST: 127.0.0.1
+      SEARCH_PORT: 9200
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, ctype, curl, dom, gd, hash, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xsl, zip
+          tools: composer:v2
+          coverage: none
+          ini-values: memory_limit=-1
+
+      - name: Cache Composer packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ matrix.magento }}-${{ matrix.php }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ matrix.magento }}-${{ matrix.php }}-
+
+      - name: Build Magento with the plugin and this module
+        # The build job compiles; the integration framework generates its own code in a sandbox
+        env:
+          SKIP_COMPILE: '1'
+        run: bash .github/ci/build-magento.sh "${{ matrix.magento }}" . "$SHOP_DIR"
+
+      - name: Integration tests (Buckaroo calls answered by fakes)
+        id: integration
+        timeout-minutes: 30
+        run: bash .github/ci/run-integration.sh "$SHOP_DIR"
+
+      - name: Logs of the test shop
+        if: failure() && steps.integration.outcome == 'failure'
+        run: |
+          find "$SHOP_DIR/var/log" "$SHOP_DIR/dev/tests/integration/tmp" -name '*.log' -path '*var/log*' -type f 2>/dev/null |
+            while read -r f; do
+              echo "::group::$f"
+              tail -n 200 "$f"
+              echo "::endgroup::"
+            done || true
