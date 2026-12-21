@@ -41,11 +41,11 @@ This module exposes Buckaroo's payment methods through Magento's GraphQL API, so
 | Magento | 2.4.7 up to 2.4.9 |
 | PHP | 8.1 up to 8.5 |
 | Composer | 2.x |
-| [Buckaroo Magento 2 plugin](https://github.com/buckaroo-it/Magento2) | 2.8 or higher |
+| [Buckaroo Magento 2 plugin](https://github.com/buckaroo-it/Magento2) | 2.8.1 or higher |
 
 The module needs Magento's GraphQL modules `Magento_GraphQl`, `Magento_QuoteGraphQl`, `Magento_SalesGraphQl`, `Magento_CustomerGraphQl` and `Magento_StoreGraphQl`. They are part of every Magento 2.4 install. Composer refuses the module on Magento older than 2.4.7, on PHP older than 8.1 and next to plugin 1.x. Newer Magento and PHP versions are allowed, but only the versions in the table are tested.
 
-Only the latest release of this module is supported. Module 1.1.x, for plugin 1.x, is no longer supported: upgrade to plugin 2.8 and module 2.0.0 with the command under [Upgrade](#upgrade), and read the upgrade notes under [Placing an order](#placing-an-order). You also need a Buckaroo account — don't have one yet? [Request an account](https://www.buckaroo.nl/start).
+Only the latest release of this module is supported. Module 1.1.x, for plugin 1.x, is no longer supported: upgrade to plugin 2.8.1 and module 2.0.0 with the command under [Upgrade](#upgrade), and read the upgrade notes under [Placing an order](#placing-an-order). You also need a Buckaroo account — don't have one yet? [Request an account](https://www.buckaroo.nl/start).
 
 ---
 
@@ -73,7 +73,7 @@ php bin/magento cache:flush
 From module 1.1.x and plugin 1.x, change both constraints:
 
 ```bash
-composer require buckaroo/magento2:^2.8 buckaroo/magento2graphql:^2.0 -W
+composer require buckaroo/magento2:^2.8.1 buckaroo/magento2graphql:^2.0 -W
 php bin/magento setup:upgrade
 php bin/magento cache:flush
 ```
@@ -712,7 +712,7 @@ Found a security issue? Please report it privately to [support@buckaroo.nl](mail
 
 ### Running the tests
 
-Every pull request runs the [CI workflow](.github/workflows/ci.yml). It builds a Magento shop with the plugin's `develop` branch (the coming 2.8.0) and this module, runs `setup:di:compile`, the unit tests, PHPCS, PHPMD and PHPStan, and runs the integration tests against MySQL and OpenSearch. The same scripts work locally:
+Every pull request runs the [CI workflow](.github/workflows/ci.yml). It builds a Magento shop with the plugin's `develop` branch (2.8.1 or newer) and this module, runs `setup:di:compile`, the unit tests, PHPCS, PHPMD and PHPStan, and runs the integration tests against MySQL and OpenSearch. The same scripts work locally:
 
 ```bash
 # Build a shop in ../magento and compile it
